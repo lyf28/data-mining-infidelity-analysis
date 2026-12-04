@@ -1,0 +1,6 @@
+# Validation and documentation generation.
+pandas>=2.2,<3
+# Existing acquisition script only (not needed for offline validation).
+statsmodels>=0.14,<0.16
+# Validation tests.
+pytest>=8,<10
