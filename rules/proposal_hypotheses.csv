@@ -1,0 +1,8 @@
+rule_id,source,direction,antecedent,population,note
+P1,proposal,risk,sex=男,,"Project hook: are men more likely to report an affair than women?"
+P2,proposal,risk,marriage_happiness=不太快樂,,"Claim 滿意度低的人容易出軌 (marriage_happiness is only recorded for currently married respondents)"
+P3,proposal,protective,marriage_happiness=很快樂,,"Mirror of P2: a very happy marriage"
+P4,proposal,protective,has_children=有,,"Claim 有小孩就不會出軌"
+P5,proposal,protective,religiosity_3=高(幾乎每週去),,"Claim 有信仰的人比較忠誠, measured as weekly religious attendance"
+P6,proposal,risk,religion=無宗教,,"Claim 有信仰的人比較忠誠, measured as having no religion"
+P7,proposal,risk,marriage_happiness=不太快樂 & religiosity_3=低(幾乎不去教堂),,"Proposal example combination without marriage length (GSS has no marriage-duration column)"

@@ -1,0 +1,46 @@
+|--- ever_divorced=是 <= 0.5
+|   |--- sex=男 <= 0.5
+|   |   |--- marriage_happiness=很快樂 <= 0.5
+|   |   |   |--- income_3=低 <= 0.5
+|   |   |   |   |--- weights: [2205.0, 189.0] class: 0
+|   |   |   |--- income_3=低 >  0.5
+|   |   |   |   |--- weights: [589.0, 98.0] class: 0
+|   |   |--- marriage_happiness=很快樂 >  0.5
+|   |   |   |--- attitude=總是錯 <= 0.5
+|   |   |   |   |--- weights: [1148.0, 73.0] class: 0
+|   |   |   |--- attitude=總是錯 >  0.5
+|   |   |   |   |--- weights: [1307.0, 40.0] class: 0
+|   |--- sex=男 >  0.5
+|   |   |--- marriage_happiness=很快樂 <= 0.5
+|   |   |   |--- attitude=總是錯 <= 0.5
+|   |   |   |   |--- weights: [925.0, 260.0] class: 0
+|   |   |   |--- attitude=總是錯 >  0.5
+|   |   |   |   |--- weights: [636.0, 115.0] class: 0
+|   |   |--- marriage_happiness=很快樂 >  0.5
+|   |   |   |--- age_group=30-39歲 <= 0.5
+|   |   |   |   |--- weights: [1565.0, 208.0] class: 0
+|   |   |   |--- age_group=30-39歲 >  0.5
+|   |   |   |   |--- weights: [581.0, 38.0] class: 0
+|--- ever_divorced=是 >  0.5
+|   |--- attitude=總是錯 <= 0.5
+|   |   |--- attitude=(missing) <= 0.5
+|   |   |   |--- sex=女 <= 0.5
+|   |   |   |   |--- weights: [239.0, 243.0] class: 1
+|   |   |   |--- sex=女 >  0.5
+|   |   |   |   |--- weights: [325.0, 220.0] class: 0
+|   |   |--- attitude=(missing) >  0.5
+|   |   |   |--- sex=男 <= 0.5
+|   |   |   |   |--- weights: [1429.0, 452.0] class: 0
+|   |   |   |--- sex=男 >  0.5
+|   |   |   |   |--- weights: [837.0, 461.0] class: 0
+|   |--- attitude=總是錯 >  0.5
+|   |   |--- sex=男 <= 0.5
+|   |   |   |--- marriage_happiness=很快樂 <= 0.5
+|   |   |   |   |--- weights: [1354.0, 300.0] class: 0
+|   |   |   |--- marriage_happiness=很快樂 >  0.5
+|   |   |   |   |--- weights: [410.0, 48.0] class: 0
+|   |   |--- sex=男 >  0.5
+|   |   |   |--- marital_now=已婚 <= 0.5
+|   |   |   |   |--- weights: [553.0, 229.0] class: 0
+|   |   |   |--- marital_now=已婚 >  0.5
+|   |   |   |   |--- weights: [450.0, 125.0] class: 0
