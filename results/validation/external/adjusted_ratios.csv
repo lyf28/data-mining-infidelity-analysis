@@ -1,0 +1,17 @@
+survey,comparison,exposed,reference,adjusted_for,risk_ratio,low,high,exposed_n,reference_n,strata
+1969,children,has_children=有,has_children=沒有,none,1.8116,1.2427,2.6411,430,171,1
+1969,children,has_children=有,has_children=沒有,years married,1.1844,0.8118,1.7282,430,171,8
+1969,children,has_children=有,has_children=沒有,age,1.4628,0.9862,2.1698,430,171,9
+1969,married_10_years,years_married_3=10年以上,years_married_3=未滿3年|3到10年,none,1.4784,1.1185,1.9542,274,327,1
+1969,married_10_years,years_married_3=10年以上,years_married_3=未滿3年|3到10年,marriage rating,1.2775,0.9734,1.6767,274,327,5
+1969,married_10_years,years_married_3=10年以上,years_married_3=未滿3年|3到10年,age,1.3818,0.8992,2.1235,229,210,6
+1969,unhappy,marriage_happiness=不太快樂,marriage_happiness=還算快樂|很快樂,none,2.3807,1.8114,3.1290,82,519,1
+1969,unhappy,marriage_happiness=不太快樂,marriage_happiness=還算快樂|很快樂,years married,2.1846,1.6589,2.8768,82,478,6
+1974,children,has_children=有,has_children=沒有,none,1.8872,1.7300,2.0588,3952,2414,1
+1974,children,has_children=有,has_children=沒有,years married,1.1644,1.0460,1.2962,2323,2414,5
+1974,children,has_children=有,has_children=沒有,age,1.6121,1.4636,1.7756,3952,2414,6
+1974,married_10_years,years_married_3=10年以上,years_married_3=未滿3年|3到10年,none,1.6318,1.5219,1.7497,2219,4147,1
+1974,married_10_years,years_married_3=10年以上,years_married_3=未滿3年|3到10年,marriage rating,1.4839,1.3895,1.5848,2219,4147,5
+1974,married_10_years,years_married_3=10年以上,years_married_3=未滿3年|3到10年,age,1.7228,1.4930,1.9879,2219,2208,4
+1974,unhappy,marriage_happiness=不太快樂,marriage_happiness=還算快樂|很快樂,none,2.2220,2.0569,2.4004,447,5919,1
+1974,unhappy,marriage_happiness=不太快樂,marriage_happiness=還算快樂|很快樂,years married,1.9776,1.8354,2.1308,447,5919,7

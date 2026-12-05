@@ -51,7 +51,7 @@ VERDICT_ZH = {
 }
 
 
-def _use_cjk_font() -> None:
+def use_cjk_font() -> None:
     # Fonts without a bold face (e.g. WenQuanYi) otherwise log a warning per label.
     logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
     installed = {font.name for font in font_manager.fontManager.ttflist}
@@ -108,7 +108,7 @@ def _layout(tree) -> dict[int, tuple[float, int]]:
 
 def plot_tree(result: dt.TreeResult, data: pd.DataFrame, path) -> None:
     """Draw the tree with Chinese questions; leaves coloured by affair rate."""
-    _use_cjk_font()
+    use_cjk_font()
     tree, stats = result.model.tree_, result.node_stats
     positions = _layout(tree)
     leaves = [node for node in positions if tree.children_left[node] == tree.children_right[node]]
@@ -189,7 +189,7 @@ def plot_tree(result: dt.TreeResult, data: pd.DataFrame, path) -> None:
 
 def plot_rule_lifts(table: pd.DataFrame, path) -> None:
     """Dot plot of each rule's lift under every check, with the verdict on the right."""
-    _use_cjk_font()
+    use_cjk_font()
     rows = table.reset_index(drop=True).fillna({"population": ""})
     count = len(rows)
     top_in, row_in, bottom_in = 1.75, 0.68, 0.75
