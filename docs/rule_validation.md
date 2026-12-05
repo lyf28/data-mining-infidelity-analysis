@@ -1,0 +1,113 @@
+# Rule validation (task D)
+
+Task D takes the risk and protective rules found by task C (whole sample) and task E (men and women separately) and asks whether each one still holds when we look at the data differently. A rule that only holds in the rows it was found in is a pattern of that sample, not a finding. This page explains the checks, how to run them, and what they show so far.
+
+All analysis uses the GSS project extract `data/raw/gss_clean_full.csv` (25,225 respondents, `had_affair` = 1 for 17.6%). Results: [results/validation/full/report.md](../results/validation/full/report.md).
+
+## The four checks
+
+| Check | Question | How |
+| --- | --- | --- |
+| 1. Other people (換一批人檢查) | Does the rule hold for respondents it was not found on? | Rates in the 30% **holdout split**, and separately in each survey era (1990s, 2000s, 2010 onward). |
+| 2. Never divorced (只看沒離過婚的人) | Does it hold among people with no divorce history? | Rates among `ever_divorced = 否` only (14,174 respondents, 10.0% affair rate). |
+| 3. Weighted rate (加權外遇率) | Does it survive the survey weights? | Rates weighted by the stored `weight` column. |
+| 4. Decision tree (決策樹) | Does an independent method pick the same conditions? | A tree grown on the discovery split; its splits and leaves are compared with the rules. |
+
+**Lift** is the affair rate of the respondents a rule covers divided by the affair rate of everyone in the same group (the holdout, one era, the never-divorced respondents, or a rule's own population such as men only). A risk rule claims lift > 1, a protective rule lift < 1.
+
+### Why these checks
+
+- **Holdout.** Searching many combinations always finds some that look strong by chance. `data/splits/gss_holdout_split.csv` assigns every respondent to `discovery` (70%) or `holdout` (30%), stratified by year x sex x outcome so both parts have the same affair rate. It is built from a SHA-256 hash of `year` and `id`, so `python scripts/make_holdout_split.py` reproduces it exactly on any machine. Rules should be mined on the discovery rows only (see [rules/README.md](../rules/README.md)).
+- **Eras.** Each survey wave interviews different people, so the three eras are three further samples. They also show whether an association is fading or growing over time.
+- **Never divorced.** `had_affair` counts an affair in any marriage. Divorced respondents had more years and more marriages in which one could happen, and an affair can itself end a marriage. Divorce history is the strongest single split in the tree, so a rule can look important only because it picks out divorced people. Restricting to respondents who never divorced removes that route. Rules that require divorce (for example `ever_divorced=是`) are marked *not applicable*.
+- **Weights.** Survey respondents are not selected with equal chances; raw rates can be off. The weighted rate is the sum of `weight x had_affair` over the sum of `weight`. Its 95% interval uses Kish's effective sample size, (sum w)^2 / sum w^2.
+- **Decision tree.** Association rules and trees search in different ways. If the tree also splits on a rule's columns, the rule is not an artefact of one search method. The tree's leaves are themselves rules and go through checks 1-3.
+
+### Statuses and verdicts
+
+Each check gets a status:
+
+| Status | Meaning |
+| --- | --- |
+| pass | The 95% Wilson interval of the covered respondents' rate lies entirely on the claimed side of the group's rate. Eras: right side in every era. |
+| weak | Right side, but the interval overlaps the group's rate. Eras: right side in all but one era. |
+| fail | Wrong side or no difference. |
+| few | Fewer than 30 covered respondents (eras: fewer than two eras with 30). |
+| not applicable | Nobody in that subset can meet the rule. |
+
+The verdict combines checks 1-3. The tree comparison is informational.
+
+| Verdict | Rule |
+| --- | --- |
+| robust | Every applicable check passes. |
+| supported | Nothing fails, but at least one check is only weak. |
+| mixed | The holdout agrees, but another check fails (the reason column says which). |
+| not replicated | The holdout rate is on the wrong side or equal. |
+| insufficient | Fewer than 30 covered respondents in the holdout. |
+
+## Run it
+
+Python 3.10 or newer, from the repository root:
+
+```text
+python -m venv .venv
+python -m pip install -r requirements.txt
+python scripts/validate_rules.py
+python -m pytest
+```
+
+Activate the environment first (`.venv\Scripts\Activate.ps1` on Windows PowerShell, `source .venv/bin/activate` on macOS/Linux).
+
+`validate_rules.py` reads every `rules/*.csv`, runs the checks, grows the tree, and writes `results/validation/full/`:
+
+| File | Content |
+| --- | --- |
+| `report.md` | Base rates, one row per rule with every check, the tree and its leaves. |
+| `rule_checks.csv` | All numbers per rule (rates, intervals, lifts, statuses, verdict). |
+| `tree_leaf_checks.csv` | The same for each tree leaf. |
+| `tree.txt` | The fitted tree as text. |
+| `decision_tree.png`, `rule_lifts.png` | Slide-ready figures with Traditional Chinese labels. |
+
+Options: `--data balanced` uses `data/processed/gss_clean_balanced.csv` (output in `results/validation/balanced/`); `--rules FILE ...` checks only some files; `--no-figures` skips the PNGs. The tests compare a fresh run with the committed results, so rerun the script and commit its output whenever rules or code change.
+
+Scripts: `rule_tools.py` (data, split, rule parsing, rates), `decision_tree.py`, `validate_rules.py` (checks and report), `validation_figures.py`, `make_holdout_split.py`.
+
+## Findings so far
+
+Rules from tasks C and E have not been handed over yet. The current run checks the project proposal's claims (`rules/proposal_hypotheses.csv`) and the decision tree's leaves.
+
+**Proposal claims**
+
+| ID | Claim | Affair rate (lift) | Holdout lift (95% CI) | Never divorced | Weighted | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| P1 | Men (`sex=男`) | 22.5% (1.28) | 1.28 (1.20-1.37) | 1.40 | 1.27 | robust |
+| P2 | Not too happy marriage | 29.9% (1.70) | 1.54 (1.14-2.02) | 2.63 | 1.82 | robust |
+| P3 | Very happy marriage (protective) | 10.0% (0.57) | 0.57 (0.51-0.64) | 0.72 | 0.60 | robust |
+| P4 | Has children (protective) | 17.9% (1.02) | 1.02 (0.97-1.07) | 1.04 | 1.02 | not replicated |
+| P5 | Weekly religious attendance (protective) | 12.9% (0.74) | 0.72 (0.65-0.80) | 0.80 | 0.74 | robust |
+| P6 | No religion | 23.5% (1.34) | 1.38 (1.24-1.54) | 1.29 | 1.33 | robust |
+| P7 | Not too happy marriage + rarely attends | 35.0% (1.99) | 1.97 (1.30-2.77) | 2.91 | 2.11 | robust |
+
+- **Men report affairs more often**: 22.5% versus 13.9% for women (weighted 20.6% versus 12.6%). The gap holds in every check but narrows over time (lift 1.34, 1.29, 1.22 across the three eras).
+- **Marital happiness is the strongest of the proposal's factors.** "Not too happy" respondents report affairs at 1.5-1.8 times the overall rate, and the gap widens among the never divorced (2.6 times), so it is not a divorce artefact. Only 461 respondents (1.8%) give this answer.
+- **"Having children prevents affairs" is not supported**: parents' rate equals everyone else's in every check (lift 1.02).
+- **Religion goes with fewer affairs**: weekly attendance is protective and having no religion is a risk in every check, though the attendance gap shrinks over time (lift 0.67, 0.72, 0.81).
+- The proposal's combination (unhappy marriage + rarely attends) roughly doubles the rate (35%) and replicates, but rests on 203 respondents (49 in the holdout); its interval is wide.
+- "The longer the marriage, the more affairs" cannot be checked here: this GSS extract has no marriage-duration column.
+
+**Decision tree** (depth 4, at least 200 respondents per leaf; holdout ROC AUC 0.72)
+
+- It splits first on divorce history, then on the attitude toward extramarital sex, sex, and marital happiness (importance 0.54, 0.23, 0.15, 0.06). Religion and children are not used.
+- Highest-rate leaf: divorced men who do not call affairs "always wrong", 50% in discovery and 50% in holdout. Lowest: never-divorced women in very happy marriages who call affairs "always wrong", 3% in both.
+- Leaf rates replicate closely in the holdout (largest gap 3.6 percentage points). Twelve of 16 leaves are robust. Three leaves (T09-T11) look protective against the overall 17.6% but are above the never-divorced average of 10%: they look safe only because they contain no divorced people.
+
+## Interpreting the results
+
+- The outcome is lifetime and self-reported. All results are associations within this survey, not causes, and not predictions about any individual.
+- Divorce history and attitude toward affairs may be consequences of an affair rather than conditions before it. Report rules built on them as correlates, and prefer the never-divorced result when a rule involves them.
+- `marriage_happiness` is recorded only for currently married respondents. Rules using it compare married respondents with everyone else, including divorced respondents; the never-divorced check is the fairer comparison.
+- Checking many rules produces some passes by chance. The holdout protects against this only for rules mined on the discovery split. Rules mined on all rows get an optimistic holdout check.
+- The 30-respondent minimum and the Wilson intervals ignore uncertainty in the comparison rate. The weighted intervals approximate the design effect with Kish's formula; strata and sampling units are not available.
+- The tree is capped at depth 4 so it fits on a slide; cross-validation prefers depth 5, which gains about 0.007 AUC (see the report).
+- The weight column's original GSS variable and the extract's recodes are undocumented (see task A's dataset documentation). The weighted results stay close to the unweighted ones.
+- With `--data balanced`, the stored weights were not rescaled for the removed respondents, so the weighted check there is only indicative.
