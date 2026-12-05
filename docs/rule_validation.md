@@ -2,7 +2,7 @@
 
 Task D takes the risk and protective rules found by task C (whole sample) and task E (men and women separately) and asks whether each one still holds when we look at the data differently. A rule that only holds in the rows it was found in is a pattern of that sample, not a finding. This page explains the checks, how to run them, and what they show so far.
 
-All analysis uses the GSS project extract `data/raw/gss_clean_full.csv` (25,225 respondents, `had_affair` = 1 for 17.6%). Results: [results/validation/full/report.md](../results/validation/full/report.md).
+All analysis uses the GSS project extract `data/raw/gss_clean_full.csv` (25,225 respondents, `had_affair` = 1 for 17.6%). Results: [results/validation/full/report.md](../results/validation/full/report.md). A second check repeats the proposal's claims in the 1969 and 1974 surveys: [external_validation.md](external_validation.md).
 
 ## The four checks
 
@@ -70,7 +70,7 @@ Activate the environment first (`.venv\Scripts\Activate.ps1` on Windows PowerShe
 
 Options: `--data balanced` uses `data/processed/gss_clean_balanced.csv` (output in `results/validation/balanced/`); `--rules FILE ...` checks only some files; `--no-figures` skips the PNGs; `--check-only` only checks the rule files' format and labels, computing and writing nothing (for tasks C and E before handover, so they do not see holdout results). The tests compare a fresh run with the committed results, so rerun the script and commit its output whenever rules or code change.
 
-Scripts: `rule_tools.py` (data, split, rule parsing, rates), `decision_tree.py`, `validate_rules.py` (checks and report), `validation_figures.py`, `make_holdout_split.py`.
+Scripts: `rule_tools.py` (data, split, rule parsing, rates), `decision_tree.py`, `validate_rules.py` (checks and report), `validation_figures.py`, `make_holdout_split.py`. The 1969/1974 check uses `external_validation.py` and `external_figures.py`.
 
 ## Findings so far
 
@@ -93,7 +93,7 @@ Rules from tasks C and E have not been handed over yet. The current run checks t
 - **"Having children prevents affairs" is not supported**: parents' rate equals everyone else's in every check (lift 1.02).
 - **Religion goes with fewer affairs**: weekly attendance is protective and having no religion is a risk in every check, though the attendance gap shrinks over time (lift 0.67, 0.72, 0.81).
 - The proposal's combination (unhappy marriage + rarely attends) roughly doubles the rate (35%) and replicates, but rests on 203 respondents (49 in the holdout); its interval is wide.
-- "The longer the marriage, the more affairs" cannot be checked here: this GSS extract has no marriage-duration column.
+- "The longer the marriage, the more affairs" cannot be checked here: this GSS extract has no marriage-duration column. The 1969 and 1974 surveys record it; see [external_validation.md](external_validation.md).
 
 **Decision tree** (depth 4, at least 200 respondents per leaf; holdout ROC AUC 0.72)
 
