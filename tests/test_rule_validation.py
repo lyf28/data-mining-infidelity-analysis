@@ -286,3 +286,14 @@ def test_cli_reports_rule_errors(tmp_path, capsys):
     bad = write(tmp_path, HEADER + "X,C,risk,marriage_happiness=不快樂,,\n")
     assert vr.main(["--rules", str(bad), "--out", str(tmp_path / "out"), "--no-figures"]) == 1
     assert "valid labels" in capsys.readouterr().err
+
+
+def test_check_only_computes_and_writes_nothing(tmp_path, capsys):
+    good = write(tmp_path, HEADER + "X1,C,risk,sex=男,,\nX2,C,protective,religion=天主教,,\n")
+    out = tmp_path / "out"
+    assert vr.main(["--check-only", "--rules", str(good), "--out", str(out)]) == 0
+    assert "2 rules" in capsys.readouterr().out
+    assert not out.exists()
+    bad = write(tmp_path, HEADER + "X,C,risk,marriage_happiness=不快樂,,\n", name="bad.csv")
+    assert vr.main(["--check-only", "--rules", str(bad)]) == 1
+    assert "valid labels" in capsys.readouterr().err

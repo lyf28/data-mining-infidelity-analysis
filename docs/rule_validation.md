@@ -68,7 +68,7 @@ Activate the environment first (`.venv\Scripts\Activate.ps1` on Windows PowerShe
 | `tree.txt` | The fitted tree as text. |
 | `decision_tree.png`, `rule_lifts.png` | Slide-ready figures with Traditional Chinese labels. |
 
-Options: `--data balanced` uses `data/processed/gss_clean_balanced.csv` (output in `results/validation/balanced/`); `--rules FILE ...` checks only some files; `--no-figures` skips the PNGs. The tests compare a fresh run with the committed results, so rerun the script and commit its output whenever rules or code change.
+Options: `--data balanced` uses `data/processed/gss_clean_balanced.csv` (output in `results/validation/balanced/`); `--rules FILE ...` checks only some files; `--no-figures` skips the PNGs; `--check-only` only checks the rule files' format and labels, computing and writing nothing (for tasks C and E before handover, so they do not see holdout results). The tests compare a fresh run with the committed results, so rerun the script and commit its output whenever rules or code change.
 
 Scripts: `rule_tools.py` (data, split, rule parsing, rates), `decision_tree.py`, `validate_rules.py` (checks and report), `validation_figures.py`, `make_holdout_split.py`.
 

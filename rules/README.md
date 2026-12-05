@@ -1,6 +1,6 @@
 # Candidate rules
 
-Every `*.csv` file in this folder is checked by `python scripts/validate_rules.py` (task D). Tasks C and E hand over their rules by adding a file here, for example `C_overall.csv` or `E_by_sex.csv`, then rerunning the script. `proposal_hypotheses.csv` holds the claims from the project proposal.
+Every `*.csv` file in this folder is checked by `python scripts/validate_rules.py` (task D). Tasks C and E hand over their rules by adding a file here, for example `C_overall.csv` or `E_by_sex.csv`; task D then runs the checks and commits the results. `proposal_hypotheses.csv` holds the claims from the project proposal.
 
 ## Format
 
@@ -44,5 +44,13 @@ discovery = discovery[discovery["split"] == "discovery"]
 ```
 
 The same keys work for `data/processed/gss_clean_balanced.csv`. Rules mined on all rows are still checked, but treat their holdout result as a stability check rather than an independent replication, and say so in `note`.
+
+## Check your file before handing it over
+
+```text
+python scripts/validate_rules.py --check-only --rules rules/C_overall.csv
+```
+
+This checks the columns, directions, duplicate IDs and every label against the data, then stops: nothing is computed or written. Use it instead of a full run while you are still choosing rules, so holdout results cannot influence which rules you keep.
 
 See [docs/rule_validation.md](../docs/rule_validation.md) for what each check means.

@@ -10,8 +10,11 @@ Run from the repository root:
     python scripts/validate_rules.py                    # full extract, every rules/*.csv
     python scripts/validate_rules.py --data balanced
     python scripts/validate_rules.py --rules rules/proposal_hypotheses.csv
+    python scripts/validate_rules.py --check-only --rules rules/C_overall.csv
 
 Results are written to results/validation/<data>/ (report.md, CSVs, figures).
+``--check-only`` checks the format and labels of rule files without computing
+or writing anything, so rule miners can test a file without seeing holdout results.
 """
 
 from __future__ import annotations
@@ -343,11 +346,23 @@ def shown(path: Path) -> str:
     return resolved.relative_to(rt.ROOT).as_posix() if resolved.is_relative_to(rt.ROOT) else str(path)
 
 
+def rule_files(rule_paths=None) -> list[Path]:
+    """The given rule files, or every ``rules/*.csv`` when none are given."""
+    if rule_paths is None:
+        return sorted((rt.ROOT / "rules").glob("*.csv"))
+    return [Path(p) for p in rule_paths]
+
+
+def check_rule_files(data_name: str = "full", rule_paths=None) -> list[rt.Rule]:
+    """Parse rule files and check their labels against the data; compute no results."""
+    rules = rt.load_rules(rule_files(rule_paths))
+    rt.check_vocabulary(rules, rt.load_gss(data_name))
+    return rules
+
+
 def run(data_name: str = "full", rule_paths=None, out_dir=None, figures: bool = True) -> dict:
     data = rt.attach_split(rt.load_gss(data_name), rt.load_split())
-    if rule_paths is None:
-        rule_paths = sorted((rt.ROOT / "rules").glob("*.csv"))
-    rule_paths = [Path(p) for p in rule_paths]
+    rule_paths = rule_files(rule_paths)
     rules = rt.load_rules(rule_paths)
     rt.check_vocabulary(rules, data)
 
@@ -391,8 +406,17 @@ def main(argv=None) -> int:
     parser.add_argument("--rules", nargs="+", help="rule CSV files (default: every rules/*.csv)")
     parser.add_argument("--out", help="output folder (default: results/validation/<data>)")
     parser.add_argument("--no-figures", action="store_true", help="skip the PNG figures")
+    parser.add_argument("--check-only", action="store_true",
+                        help="only check the rule files' format and labels; compute and write nothing")
     args = parser.parse_args(argv)
     try:
+        if args.check_only:
+            rules = check_rule_files(args.data, args.rules)
+            files = rule_files(args.rules)
+            print(f"{len(rules)} rule{'s' if len(rules) != 1 else ''} in "
+                  f"{', '.join(shown(p) for p in files)} match the {args.data} extract. "
+                  "Nothing was computed or written.")
+            return 0
         result = run(args.data, args.rules, args.out, figures=not args.no_figures)
     except ValueError as error:
         print(f"error: {error}", file=sys.stderr)
