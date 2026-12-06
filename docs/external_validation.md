@@ -10,7 +10,7 @@ The checks in [rule_validation.md](rule_validation.md) retest each rule on other
 | 1974 Redbook (statsmodels `fair`) | 6,366 | married women | any time spent in affairs; reference period not documented | 32.2% |
 | GSS 1991-2022, for comparison | 16,087 | currently married (`marital_now=已婚`) | `had_affair = 1` | 13.0% |
 
-Variable definitions come from [task A's dataset documentation](datasets.md) (on the `docs/dataset-validation` branch until it is merged).
+Variable definitions are documented in [datasets](datasets.md).
 
 ## Recoding
 

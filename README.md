@@ -1,8 +1,7 @@
 # Data Mining: Factors Associated with Infidelity
 
-Study associations between recorded infidelity outcomes and demographic, marital,
-religious, and family characteristics. The repository contains survey data,
-integrity checks, and analysis scripts. Results describe associations, not causes.
+Study associations between recorded infidelity outcomes and demographic, marital, religious, and family characteristics.
+The repository contains survey data, integrity checks, and analysis scripts. Results describe associations, not causes.
 
 ## Datasets
 
@@ -53,11 +52,14 @@ python scripts/validate_datasets.py --details
 python -m pytest
 ```
 
-Validation is offline and read-only. The default output summarizes the four
-surveys and GSS sex counts by year; `--details` prints per-column diagnostics as
-JSON. Exit 1 indicates integrity errors; exit 0 may include descriptive warnings.
-`scripts/get_affairs_data.py` acquires Fair/AER data and overwrites their CSVs;
-use the committed copies for validation. GSS acquisition code is not included.
+Validation is offline and read-only; `--details` prints per-column JSON diagnostics.
+Exit 1 indicates integrity errors; exit 0 may include descriptive warnings.
+Executing `python scripts/get_affairs_data.py` replaces any existing Fair/AER CSVs
+in `data/raw/`. Use committed copies for validation; GSS acquisition code is not included.
+
+For existing analyses, run `python scripts/validate_rules.py` (GSS rules and tree)
+or `python scripts/external_validation.py` (older survey comparisons). Both write
+to `results/validation/`; see the analysis documentation below for options.
 
 ## Documentation
 

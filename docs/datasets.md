@@ -59,7 +59,7 @@ The table gives English glosses of the stored Traditional Chinese labels. The or
 | `weight` | Positive numeric weight; the original GSS weight variable is unconfirmed. |
 | `had_affair` | Binary 0/1 target; intended no/yes interpretation, source mapping unconfirmed. |
 | `era` | 1990s, 2000s, 2010 onward; includes 2021 and 2022 in the last group. |
-| `sex` | Male (`\u7537`), female (`\u5973`). |
+| `sex` | Male (`男`), female (`女`). |
 | `age`, `age_group` | Age in years; groups: 29 or younger, 30-39, 40-49, 50-59, 60 or older. |
 | `cohort_group` | Before 1930; decades 1930s through 1970s; 1980 onward. |
 | `race` | White, black, other. |
