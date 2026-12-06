@@ -1,2 +1,68 @@
-# data-mining-infidelity-analysis
-A collaborative data mining project exploring factors associated with infidelity through exploratory data analysis, clustering, association rule mining, and decision trees.
+# Data Mining: Factors Associated with Infidelity
+
+Study associations between recorded infidelity outcomes and demographic, marital,
+religious, and family characteristics. The repository contains survey data,
+integrity checks, and analysis scripts. Results describe associations, not causes.
+
+## Datasets
+
+| Dataset | File | Records | Variables |
+| --- | --- | --- | --- |
+| Fair / Redbook, 1974 | `data/raw/affairs_women_1974.csv` | 6,366 | 9 |
+| AER / Psychology Today, 1969 | `data/raw/affairs_both_1969.csv` | 601 | 9 |
+| GSS project extract, 1991-2022 | `data/raw/gss_clean_full.csv` | 25,225 | 25 |
+| GSS sex-balanced subset | `data/processed/gss_clean_balanced.csv` | 21,337 | 25 |
+
+Outcome definitions and study populations differ across sources. The GSS files
+are transformed project extracts; the subset is approximately sex-balanced.
+
+## Repository structure
+
+```text
+data/raw/         Survey CSVs
+data/processed/   GSS subset
+data/splits/      Discovery/holdout assignments
+scripts/          Acquisition, dataset validation, and analysis
+tests/            Automated checks
+docs/             Dataset definitions and methods
+rules/            Candidate rules and their format
+results/          Saved analysis outputs
+requirements.txt  Python dependencies
+```
+
+## Installation
+
+Use Python 3.10 or newer. From the repository root:
+
+```text
+python -m venv .venv
+```
+
+Activate with `.venv\Scripts\Activate.ps1` on Windows PowerShell or
+`source .venv/bin/activate` on macOS/Linux, then install dependencies:
+
+```text
+python -m pip install -r requirements.txt
+```
+
+## Usage
+
+```text
+python scripts/validate_datasets.py
+python scripts/validate_datasets.py --details
+python -m pytest
+```
+
+Validation is offline and read-only. The default output summarizes the four
+surveys and GSS sex counts by year; `--details` prints per-column diagnostics as
+JSON. Exit 1 indicates integrity errors; exit 0 may include descriptive warnings.
+`scripts/get_affairs_data.py` acquires Fair/AER data and overwrites their CSVs;
+use the committed copies for validation. GSS acquisition code is not included.
+
+## Documentation
+
+- [Dataset sources and variables](docs/datasets.md)
+- [Data quality and balancing](docs/data_quality.md)
+- [Fair (1978) literature review](docs/literature_review.md)
+- [Rule validation](docs/rule_validation.md)
+- [External survey comparisons](docs/external_validation.md)
