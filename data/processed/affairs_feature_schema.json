@@ -1,0 +1,38 @@
+{
+  "fair_1974": {
+    "input_file": "data/raw/affairs_women_1974.csv",
+    "rows": 6366,
+    "key_column": "source_row",
+    "features_file": "fair_1974_clustering_features.csv",
+    "outcomes_file": "fair_1974_outcomes.csv",
+    "numeric_features": [],
+    "categorical_features": [
+      "age_group",
+      "years_married_group",
+      "children_count_group",
+      "marriage_quality",
+      "religiousness",
+      "education_level",
+      "occupation_fair",
+      "husband_occupation_fair"
+    ]
+  },
+  "aer_1969": {
+    "input_file": "data/raw/affairs_both_1969.csv",
+    "rows": 601,
+    "key_column": "source_row",
+    "features_file": "aer_1969_clustering_features.csv",
+    "outcomes_file": "aer_1969_outcomes.csv",
+    "numeric_features": [],
+    "categorical_features": [
+      "age_group",
+      "years_married_group",
+      "gender",
+      "has_children",
+      "marriage_happiness",
+      "religiousness",
+      "education_level",
+      "occupation_hollingshead"
+    ]
+  }
+}
