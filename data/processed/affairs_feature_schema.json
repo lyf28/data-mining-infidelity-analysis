@@ -3,14 +3,13 @@
     "input_file": "data/raw/affairs_women_1974.csv",
     "rows": 6366,
     "key_column": "source_row",
-    "features_file": "fair_1974_kprototypes_features.csv",
+    "features_file": "fair_1974_clustering_features.csv",
     "outcomes_file": "fair_1974_outcomes.csv",
-    "numeric_features": [
-      "age",
-      "years_married",
-      "children_count_code"
-    ],
+    "numeric_features": [],
     "categorical_features": [
+      "age_group",
+      "years_married_group",
+      "children_count_group",
       "marriage_quality",
       "religiousness",
       "education_level",
@@ -22,13 +21,12 @@
     "input_file": "data/raw/affairs_both_1969.csv",
     "rows": 601,
     "key_column": "source_row",
-    "features_file": "aer_1969_kprototypes_features.csv",
+    "features_file": "aer_1969_clustering_features.csv",
     "outcomes_file": "aer_1969_outcomes.csv",
-    "numeric_features": [
-      "age",
-      "years_married"
-    ],
+    "numeric_features": [],
     "categorical_features": [
+      "age_group",
+      "years_married_group",
       "gender",
       "has_children",
       "marriage_happiness",

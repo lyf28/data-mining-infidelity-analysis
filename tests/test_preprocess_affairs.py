@@ -133,7 +133,7 @@ def test_numeric_undocumented_aer_codes_fail(raw_frames, column, value):
 
 @pytest.mark.parametrize("dataset", pa.INPUTS)
 def test_features_exclude_outcomes_keys_and_redundant_encodings(outputs, dataset):
-    features = outputs[dataset]["kprototypes_features"].set_index("source_row")
+    features = outputs[dataset]["clustering_features"].set_index("source_row")
     assert list(features) == pa.NUMERIC_FEATURES[dataset] + pa.CATEGORICAL_FEATURES[dataset]
     assert not {"affairs", "had_affair", "source_row"}.intersection(features.columns)
     assert all(pd.api.types.is_numeric_dtype(features[c]) for c in pa.NUMERIC_FEATURES[dataset])
@@ -143,6 +143,44 @@ def test_features_exclude_outcomes_keys_and_redundant_encodings(outputs, dataset
     assert features.index.equals(outcomes.index)
     grouped = outputs[dataset]["discretized"].drop(columns=["source_row", "had_affair"])
     assert all(grouped[c].map(type).eq(str).all() for c in grouped)
+    pd.testing.assert_frame_equal(grouped, features.reset_index(drop=True))
+
+
+@pytest.mark.parametrize("dataset", pa.INPUTS)
+def test_grouped_codes_are_categorical_predictors(outputs, dataset):
+    features = outputs[dataset]["clustering_features"]
+    assert pa.NUMERIC_FEATURES[dataset] == []
+    assert {"age_group", "years_married_group"}.issubset(features.columns)
+    assert not {"age", "years_married", "children_count_code"}.intersection(features.columns)
+    # The default must not introduce an artificial continuous feature for K-Prototypes.
+    assert all(features[c].map(type).eq(str).all() for c in features if c != "source_row")
+    if dataset == "fair_1974":
+        assert "children_count_group" in features
+        cleaned = outputs[dataset]["cleaned"]
+        for code, label in {
+            13: "over_10_years_oldest_child_under_12",
+            16.5: "over_10_years_oldest_child_12_17",
+            23: "over_10_years_oldest_child_18_plus",
+        }.items():
+            rows = cleaned["years_married"].eq(code)
+            assert rows.any()
+            assert features.loc[rows, "years_married_group"].eq(label).all()
+
+
+def test_child_presence_is_available_without_duplicate_evidence(outputs):
+    cleaned = outputs["fair_1974"]["cleaned"]
+    expected = cleaned["children_count_group"].ne("none").map({True: "yes", False: "no"})
+    pd.testing.assert_series_equal(cleaned["has_children"], expected, check_names=False)
+    for dataset, tables in outputs.items():
+        for kind in ("discretized", "clustering_features"):
+            columns = tables[kind].columns
+            assert columns.is_unique
+            if dataset == "fair_1974":
+                assert "children_count_group" in columns
+                assert "has_children" not in columns
+            else:
+                assert "has_children" in columns
+                assert "children_count_group" not in columns
 
 
 def test_non_equivalent_measurements_remain_distinct(outputs):
@@ -194,11 +232,15 @@ def test_reproducible_files_schemas_and_protected_inputs(tmp_path):
     schema = json.loads((first / "affairs_feature_schema.json").read_text())
     for dataset, fields in schema.items():
         assert fields["input_file"] == pa.INPUTS[dataset]
+        assert fields["features_file"] == f"{dataset}_clustering_features.csv"
+        assert not (pa.ROOT / "data/processed" / f"{dataset}_kprototypes_features.csv").exists()
         features = pd.read_csv(first / fields["features_file"], index_col=fields["key_column"])
         outcomes = pd.read_csv(first / fields["outcomes_file"], index_col=fields["key_column"])
         assert len(features) == len(outcomes) == fields["rows"]
         assert features.index.equals(outcomes.index)
         assert list(features) == fields["numeric_features"] + fields["categorical_features"]
+        assert fields["numeric_features"] == []
+        assert all(features[c].map(type).eq(str).all() for c in fields["categorical_features"])
     assert before == {path: hashlib.sha256(path.read_bytes()).hexdigest() for path in protected}
 
 

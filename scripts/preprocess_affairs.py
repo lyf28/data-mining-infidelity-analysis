@@ -31,7 +31,7 @@ RENAMES = {
     },
 }
 
-# Sources and complete code-to-label tables are documented in docs/preprocessing.md.
+# Source codebooks are linked from docs/datasets.md and docs/preprocessing.md.
 FAIR_OCCUPATION = {
     1: "student", 2: "farming_semi_or_unskilled_work", 3: "white_collar",
     4: "teaching_care_arts_technical_or_skilled_work",
@@ -90,17 +90,17 @@ CODEBOOKS = {
         }),
     },
 }
-NUMERIC_FEATURES = {
-    "fair_1974": ["age", "years_married", "children_count_code"],
-    "aer_1969": ["age", "years_married"],
-}
+# Grouped survey codes do not justify numerical distances by default.
+NUMERIC_FEATURES = {"fair_1974": [], "aer_1969": []}
 CATEGORICAL_FEATURES = {
     "fair_1974": [
+        "age_group", "years_married_group", "children_count_group",
         "marriage_quality", "religiousness", "education_level",
         "occupation_fair", "husband_occupation_fair",
     ],
     "aer_1969": [
-        "gender", "has_children", "marriage_happiness", "religiousness",
+        "age_group", "years_married_group", "gender", "has_children",
+        "marriage_happiness", "religiousness",
         "education_level", "occupation_hollingshead",
     ],
 }
@@ -166,15 +166,12 @@ def clean_dataset(raw: pd.DataFrame, dataset: str) -> pd.DataFrame:
 
 
 def make_outputs(cleaned: pd.DataFrame, dataset: str) -> dict[str, pd.DataFrame]:
-    """Project explicit feature lists so neither target nor affair measure can leak."""
+    """Select one representation per predictor and keep outcomes out of features."""
     categories = CATEGORICAL_FEATURES[dataset]
-    grouped = ["age_group", "years_married_group"] + categories
-    if dataset == "fair_1974":
-        grouped += ["children_count_group", "has_children"]
     return {
         "cleaned": cleaned,
-        "discretized": cleaned[["source_row"] + grouped + ["had_affair"]].copy(),
-        "kprototypes_features": cleaned[
+        "discretized": cleaned[["source_row"] + categories + ["had_affair"]].copy(),
+        "clustering_features": cleaned[
             ["source_row"] + NUMERIC_FEATURES[dataset] + categories
         ].copy(),
         "outcomes": cleaned[["source_row", "affairs", "had_affair"]].copy(),
@@ -192,7 +189,7 @@ def run(root: Path = ROOT, output_dir: Path | None = None) -> dict[str, dict]:
             "input_file": relative_path,
             "rows": len(outputs[dataset]["cleaned"]),
             "key_column": "source_row",
-            "features_file": f"{dataset}_kprototypes_features.csv",
+            "features_file": f"{dataset}_clustering_features.csv",
             "outcomes_file": f"{dataset}_outcomes.csv",
             "numeric_features": NUMERIC_FEATURES[dataset],
             "categorical_features": CATEGORICAL_FEATURES[dataset],

@@ -56,7 +56,9 @@ python -m pytest
 Validation is offline and read-only; `--details` prints per-column JSON diagnostics.
 Exit 1 indicates integrity errors; exit 0 may include descriptive warnings.
 Preprocessing writes separate Fair and AER cleaned, discretized, and outcome-free
-clustering feature files; see [preprocessing schemas and rules](docs/preprocessing.md).
+`*_clustering_features.csv` files. Grouped survey codes are treated as categories; see
+[preprocessing schemas and usage](docs/preprocessing.md) for feature selection and
+K-Prototypes limitations.
 Executing `python scripts/get_affairs_data.py` replaces any existing Fair/AER CSVs
 in `data/raw/`. Use committed copies for validation; GSS acquisition code is not included.
 
