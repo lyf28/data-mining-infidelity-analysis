@@ -1,0 +1,9 @@
+feature,total_observations,nonmissing_count,missing_count,observed_categories,most_common_category,most_common_n,most_common_proportion
+age_group,601,601,0,9,25_29,153,0.2545757072
+years_married_group,601,601,0,8,12_plus_years,204,0.3394342762
+gender,601,601,0,2,female,315,0.5241264559
+has_children,601,601,0,2,yes,430,0.7154742097
+marriage_happiness,601,601,0,5,very_happy,232,0.3860232945
+religiousness,601,601,0,5,somewhat_religious,190,0.3161397671
+education_level,601,601,0,7,some_college,154,0.2562396007
+occupation_hollingshead,601,601,0,7,hollingshead_reverse_5,204,0.3394342762
