@@ -19,7 +19,7 @@ are transformed project extracts; the subset is approximately sex-balanced.
 
 ```text
 data/raw/         Survey CSVs
-data/processed/   GSS subset
+data/processed/   Fair/AER preprocessing outputs and GSS subset
 data/splits/      Discovery/holdout assignments
 scripts/          Acquisition, dataset validation, and analysis
 tests/            Automated checks
@@ -49,11 +49,14 @@ python -m pip install -r requirements.txt
 ```text
 python scripts/validate_datasets.py
 python scripts/validate_datasets.py --details
+python scripts/preprocess_affairs.py
 python -m pytest
 ```
 
 Validation is offline and read-only; `--details` prints per-column JSON diagnostics.
 Exit 1 indicates integrity errors; exit 0 may include descriptive warnings.
+Preprocessing writes separate Fair and AER cleaned, discretized, and outcome-free
+clustering feature files; see [preprocessing schemas and rules](docs/preprocessing.md).
 Executing `python scripts/get_affairs_data.py` replaces any existing Fair/AER CSVs
 in `data/raw/`. Use committed copies for validation; GSS acquisition code is not included.
 
@@ -65,6 +68,7 @@ to `results/validation/`; see the analysis documentation below for options.
 
 - [Dataset sources and variables](docs/datasets.md)
 - [Data quality and balancing](docs/data_quality.md)
+- [Fair and AER preprocessing](docs/preprocessing.md)
 - [Fair (1978) literature review](docs/literature_review.md)
 - [Rule validation](docs/rule_validation.md)
 - [External survey comparisons](docs/external_validation.md)
