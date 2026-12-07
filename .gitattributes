@@ -2,3 +2,4 @@
 data/processed/fair_1974_*.csv text eol=lf
 data/processed/aer_1969_*.csv text eol=lf
 data/processed/affairs_feature_schema.json text eol=lf
+results/eda/*.csv text eol=lf

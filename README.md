@@ -50,6 +50,7 @@ python -m pip install -r requirements.txt
 python scripts/validate_datasets.py
 python scripts/validate_datasets.py --details
 python scripts/preprocess_affairs.py
+python scripts/eda_affairs.py
 python -m pytest
 ```
 
@@ -71,6 +72,7 @@ to `results/validation/`; see the analysis documentation below for options.
 - [Dataset sources and variables](docs/datasets.md)
 - [Data quality and balancing](docs/data_quality.md)
 - [Fair and AER preprocessing](docs/preprocessing.md)
+- [Fair and AER exploratory analysis](docs/eda.md)
 - [Fair (1978) literature review](docs/literature_review.md)
 - [Rule validation](docs/rule_validation.md)
 - [External survey comparisons](docs/external_validation.md)

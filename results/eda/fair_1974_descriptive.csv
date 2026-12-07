@@ -1,0 +1,9 @@
+feature,total_observations,nonmissing_count,missing_count,observed_categories,most_common_category,most_common_n,most_common_proportion
+age_group,6366,6366,0,6,25_29,1931,0.3033301916
+years_married_group,6366,6366,0,7,1_4_years,2034,0.3195098963
+children_count_group,6366,6366,0,6,none,2414,0.3792020107
+marriage_quality,6366,6366,0,5,very_good,2684,0.4216148288
+religiousness,6366,6366,0,4,fairly_religious,2422,0.3804586868
+education_level,6366,6366,0,6,some_college,2277,0.3576814326
+occupation_fair,6366,6366,0,6,white_collar,2783,0.4371661954
+husband_occupation_fair,6366,6366,0,6,teaching_care_arts_technical_or_skilled_work,2030,0.3188815583
