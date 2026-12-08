@@ -38,13 +38,27 @@ Options: `--max-k`, `--n-init`, `--min-share`, `--n-boot`, `--seed`, `--all-feat
 | AER 1969 | 2 | 0.22 | 0.65 | 20-24, married 1-2 years, no children: 18.8% | 28.6% |
 
 - **The clusters are life stages.** Both surveys split mainly by age, years married and children, not by happiness or religion.
-- **Newly married couples without children report affairs least often in both surveys** (about 19%, against 38% and 29% in the other types; chi-square p = 1e-45 and 0.009). The same pattern in two independent surveys makes it more credible than either alone.
-- In Fair, the three later-stage types have the same rate (about 38%), so beyond "new marriage versus established family" the types do not separate affair rates.
+- **The newlywed type reports the fewest affairs in both surveys** (about 19%, against 38% and 29%; chi-square p = 1e-45 and 0.009), **but that is years married, not the type of marriage.** Within the same years-married group, the newlywed cluster's odds of an affair are almost the same as everyone else's (Mantel-Haenszel odds ratio 0.94 in Fair and 0.95 in AER, against crude 0.40 and 0.57). In AER, cluster membership adds nothing once years married is known (likelihood-ratio p = 0.86). See [checks](#checks).
+- In Fair, the clusters do add something beyond years married (likelihood-ratio p = 7e-11), but through differences among the established-family clusters, not through the newlywed one.
 - AER's newlywed type is 57% women, against 50% in the other cluster.
+
+## Checks
+
+`python scripts/cluster_checks.py` writes [results/clustering_checks/report.md](../results/clustering_checks/report.md).
+
+1. **Years married.** Likelihood-ratio test of a logistic model of `had_affair` on `years_married_group` with and without the cluster dummies, and a Mantel-Haenszel odds ratio of the lowest-rate cluster against the rest within years-married groups. Result above: the headline difference is time married.
+2. **Latent class analysis (LCA).** A model-based alternative for categorical items: each class has its own probability for every label of every feature, fitted by EM (20 random starts, small smoothing so no probability is exactly 0), number of classes by BIC (1-6).
+
+   | Survey | Classes by BIC | Entropy | Agreement with K-Modes (ARI) |
+   | --- | --- | --- | --- |
+   | Fair 1974 | 6 (BIC still falling slowly) | 0.88 | 0.42 |
+   | AER 1969 | 3 | 0.89 | 0.31 |
+
+   The two methods agree only moderately. Both separate respondents married under a year (LCA class with 4.2% in Fair), but the remaining groups differ. So the "marriage types" are a description that depends on the method; the robust pattern underneath is years married.
 
 ## Limits
 
-- **Weak structure.** Silhouettes around 0.2 mean the clusters overlap heavily; they are a convenient summary, not natural groups. Fair's four-cluster solution is unstable (median ARI 0.34); AER's two clusters are moderately stable (0.65).
-- **Exposure time.** Longer marriages have had more time for an affair, so part of the newlywed difference may be time at risk rather than the type of marriage. Fair's outcome measures time in affairs, AER's the past year, which reduces but does not remove this.
+- **Weak structure.** Silhouettes around 0.2 mean the clusters overlap heavily; they are a convenient summary, not natural groups. Fair's four-cluster solution is unstable (median ARI 0.34); AER's two clusters are moderately stable (0.65); LCA and K-Modes agree only moderately (ARI 0.42 and 0.31).
+- **Exposure time.** Longer marriages have had more time for an affair; the checks show this explains the newlywed difference. Fair's outcome measures time in affairs, AER's the past year.
 - Volunteer magazine samples from 1969 and 1974; not representative, and not comparable in size (601 versus 6,366).
 - Results are associations, not causes.

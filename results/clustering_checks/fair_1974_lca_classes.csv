@@ -1,0 +1,7 @@
+lca_class,n,share,affair_rate,rate_low,rate_high,mode_age_group,mode_years_married_group,mode_children_count_group,mode_marriage_quality,mode_religiousness
+1,2090,0.328307,0.221053,0.203783,0.239345,25_29,5_7_years,two,good,mildly_religious
+2,1441,0.226359,0.376822,0.35216,0.402138,30_34,over_10_years_oldest_child_under_12,two,very_good,fairly_religious
+3,832,0.130694,0.448317,0.414839,0.482271,20_24,1_4_years,none,very_good,mildly_religious
+4,814,0.127867,0.386978,0.354124,0.420894,40_plus,over_10_years_oldest_child_18_plus,three,very_good,fairly_religious
+5,807,0.126767,0.42627,0.392579,0.46066,35_39,over_10_years_oldest_child_12_17,three,very_good,fairly_religious
+6,382,0.0600063,0.0418848,0.0259435,0.0669481,20_24,under_1_year,none,very_good,fairly_religious

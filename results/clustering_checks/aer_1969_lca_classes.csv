@@ -1,0 +1,4 @@
+lca_class,n,share,affair_rate,rate_low,rate_high,mode_age_group,mode_years_married_group,mode_has_children,mode_marriage_happiness,mode_religiousness
+1,232,0.386023,0.280172,0.226327,0.341179,20_24,1_2_years,no,very_happy,not_at_all_religious
+2,207,0.344426,0.299517,0.241235,0.365105,35_39,12_plus_years,yes,happier_than_average,somewhat_religious
+3,162,0.269551,0.141975,0.096505,0.204032,25_29,6_8_years,yes,very_happy,somewhat_religious
