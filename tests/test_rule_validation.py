@@ -278,8 +278,11 @@ def test_committed_results_are_up_to_date(fresh_run, name):
 
 
 def test_figures_are_written(fresh_run):
-    for name in ("decision_tree.png", "rule_lifts.png"):
+    lift_figures = [vr.lift_figure_name(s) for s in fresh_run["rules"]["source"].unique()]
+    assert "rule_lifts_proposal.png" in lift_figures
+    for name in ["decision_tree.png"] + lift_figures:
         assert (fresh_run["out"] / name).stat().st_size > 10_000
+    assert vr.lift_figure_name("C overall/2") == "rule_lifts_C_overall_2.png"
 
 
 def test_lift_ticks_stay_apart_on_wide_axes():

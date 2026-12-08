@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -235,6 +236,11 @@ def check_cells(row) -> list[str]:
     ]
 
 
+def lift_figure_name(source: str) -> str:
+    """One lift figure per rule source (C, E, proposal), so each stays slide-sized."""
+    return f"rule_lifts_{re.sub(r'[^0-9A-Za-z_-]+', '_', source)}.png"
+
+
 def render_report(data_name, data, rules_table, leaf_table, tree, rule_paths, categories) -> str:
     base = base_rate_table(data)
     verdict_counts = rules_table["verdict"].value_counts() if len(rules_table) else pd.Series(dtype=int)
@@ -290,7 +296,10 @@ def render_report(data_name, data, rules_table, leaf_table, tree, rule_paths, ca
              if r["verdict"] != "robust"]
     if notes:
         lines += ["", "Why a rule is not robust:", ""] + notes
-    lines += ["", "![Rule lift under each check](rule_lifts.png)"]
+    if len(rules_table):
+        lines += ["", "Lift under each check, one figure per rule source:"]
+        for source in rules_table["source"].unique():
+            lines += ["", f"![Rule lift under each check: {source}]({lift_figure_name(source)})"]
 
     best = tree.cv_table.loc[tree.cv_table["cv_auc_mean"].idxmax()]
     lines += [
@@ -396,7 +405,8 @@ def run(data_name: str = "full", rule_paths=None, out_dir=None, figures: bool = 
 
         vf.plot_tree(tree, data, out / "decision_tree.png")
         if len(rules_table):
-            vf.plot_rule_lifts(rules_table, out / "rule_lifts.png")
+            for source, part in rules_table.groupby("source", sort=False):
+                vf.plot_rule_lifts(part, out / lift_figure_name(source), source)
     return {"rules": rules_table, "leaves": leaf_table, "tree": tree, "out": out}
 
 
