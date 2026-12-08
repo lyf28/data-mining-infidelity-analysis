@@ -27,7 +27,7 @@ TARGET = rt.TARGET
 
 MIN_COUNT = 100
 MIN_LENGTH = 2
-MAX_LENGTH = 3
+MAX_LENGTH = 6
 
 MIN_RISK_LIFT = 1.5
 MAX_PROTECTIVE_LIFT = 0.7
@@ -146,6 +146,118 @@ def main():
 
     print("\nAll preprocessing checks passed.")
 
+# Optimized pattern evaluation
+class PatternEvaluator:
+
+    def __init__(self, data):
+
+        if data.empty:
+            raise ValueError("Dataset is empty.")
+
+        self.data = data
+        self.total = len(data)
+
+        self.target = (
+            data[TARGET].to_numpy() == 1
+        )
+
+        self.base_rate = float(data[TARGET].mean())
+
+        if self.base_rate <= 0:
+            raise ValueError("Invalid baseline rate.")
+
+        # Precompute Boolean masks once.
+        transactions = encode_transactions(data)
+
+        self.masks = {
+            column: transactions[column].to_numpy(
+                dtype=bool
+            )
+            for column in transactions.columns
+        }
+
+    def evaluate(self, antecedent):
+
+        conditions = rt.parse_conditions(antecedent)
+
+        mask = np.ones(self.total, dtype=bool)
+
+        for condition in conditions:
+
+            condition_mask = np.zeros(
+                self.total,
+                dtype=bool,
+            )
+
+            for value in condition.values:
+
+                key = f"{condition.column}={value}"
+
+                if value == rt.MISSING:
+                    condition_mask |= (
+                        self.data[condition.column]
+                        .isna()
+                        .to_numpy()
+                    )
+
+                elif key in self.masks:
+                    condition_mask |= self.masks[key]
+
+                else:
+                    raise ValueError(
+                        f"Unknown item: {key}"
+                    )
+
+            mask &= condition_mask
+
+        count = int(np.count_nonzero(mask))
+
+        if count == 0:
+            return None
+
+        affairs = int(
+            np.count_nonzero(mask & self.target)
+        )
+
+        affair_rate = affairs / count
+        coverage = count / self.total
+
+        lift = affair_rate / self.base_rate
+
+        low, high = rt.wilson_interval(
+            affair_rate,
+            count,
+        )
+
+        if lift >= MIN_RISK_LIFT:
+            direction = "risk"
+
+        elif lift <= MAX_PROTECTIVE_LIFT:
+            direction = "protective"
+
+        else:
+            direction = "neutral"
+
+        return {
+            "antecedent": antecedent,
+            "length": len(conditions),
+            "sample_count": count,
+            "affair_count": affairs,
+            "affair_rate": affair_rate,
+            "base_rate": self.base_rate,
+            "coverage": coverage,
+            "support_affair": affairs / self.total,
+            "support_no_affair": (
+                count - affairs
+            ) / self.total,
+            "lift": lift,
+            "rate_difference": (
+                affair_rate - self.base_rate
+            ),
+            "ci_low": low,
+            "ci_high": high,
+            "direction": direction,
+        }
 
 if __name__ == "__main__":
     main()
