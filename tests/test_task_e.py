@@ -264,12 +264,13 @@ def test_interaction_rejects_unknown_labels():
         ib.check_labels(table, rt.load_gss("full"))
 
 
-def test_only_discovery_interaction_results_are_committed(tmp_path):
-    assert not (INTERACTION_DIR / "holdout").exists(), "holdout results are task D's to commit"
-    ib.run("discovery", out_dir=tmp_path, figures=False)
+@pytest.mark.parametrize("split", ["discovery", "holdout"])
+def test_committed_interaction_results_are_up_to_date(tmp_path, split):
+    """Task E commits discovery/, task D commits holdout/; rerun the script after changes."""
+    ib.run(split, out_dir=tmp_path, figures=False)
     for name in ("interactions.csv", "report.md"):
         assert (tmp_path / name).read_text(encoding="utf-8") == \
-            (INTERACTION_DIR / "discovery" / name).read_text(encoding="utf-8"), name
+            (INTERACTION_DIR / split / name).read_text(encoding="utf-8"), name
 
 
 # ------------------------------------------------------------------ robustness checks

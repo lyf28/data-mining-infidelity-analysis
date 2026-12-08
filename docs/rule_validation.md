@@ -70,11 +70,13 @@ Activate the environment first (`.venv\Scripts\Activate.ps1` on Windows PowerShe
 
 Options: `--data balanced` uses `data/processed/gss_clean_balanced.csv` (output in `results/validation/balanced/`); `--rules FILE ...` checks only some files; `--no-figures` skips the PNGs; `--check-only` only checks the rule files' format and labels, computing and writing nothing (for tasks C and E before handover, so they do not see holdout results). The tests compare a fresh run with the committed results, so rerun the script and commit its output whenever rules or code change.
 
+Task E's interaction hypotheses are checked with `python scripts/interaction_by_sex.py --split holdout`, which writes `results/interactions/holdout/` (method in [interactions.md](interactions.md)).
+
 Scripts: `rule_tools.py` (data, split, rule parsing, rates), `decision_tree.py`, `validate_rules.py` (checks and report), `validation_figures.py`, `make_holdout_split.py`. The 1969/1974 check uses `external_validation.py` and `external_figures.py`.
 
 ## Findings so far
 
-Rules from tasks C and E have not been handed over yet. The current run checks the project proposal's claims (`rules/proposal_hypotheses.csv`) and the decision tree's leaves.
+Task E has handed over 19 rules (`rules/E_by_sex.csv`) and two interaction hypotheses (`hypotheses/E_interactions.csv`). Task C's rules are not in yet. The current run checks the project proposal's claims (`rules/proposal_hypotheses.csv`), task E's rules and the decision tree's leaves.
 
 **Proposal claims**
 
@@ -94,6 +96,39 @@ Rules from tasks C and E have not been handed over yet. The current run checks t
 - **Religion goes with fewer affairs**: weekly attendance is protective and having no religion is a risk in every check, though the attendance gap shrinks over time (lift 0.67, 0.72, 0.81).
 - The proposal's combination (unhappy marriage + rarely attends) roughly doubles the rate (35%) and replicates, but rests on 203 respondents (49 in the holdout); its interval is wide.
 - "The longer the marriage, the more affairs" cannot be checked here: this GSS extract has no marriage-duration column. The 1969 and 1974 surveys record it; see [external_validation.md](external_validation.md).
+
+**Task E: rules for married men and women**
+
+Task E mined these on the discovery split only, separately for currently married men (affair rate 16.8%) and women (9.6%), so the holdout is an independent test. Each lift is relative to the rule's own population. [rules_by_sex.md](rules_by_sex.md) explains the three kinds.
+
+| Kind | Rules | Robust | Supported | Not replicated |
+| --- | --- | --- | --- | --- |
+| Strongest (`E-MS`, `E-FS`) | 8 | 4 | 3 | 1 |
+| Synergy, "1+1>2" (`E-MX`, `E-FX`) | 8 | 3 | 4 | 1 |
+| Sex-specific (`E-MG`, `E-FG`) | 3 | 2 | 1 | 0 |
+| All | 19 | 9 | 8 | 2 |
+
+- **Robust (9)**, holdout lift in brackets:
+  - Men: not too happy marriage (`E-MS01`, 2.63); under 30 with a very happy marriage (`E-MS03`, 0.51); no religion and retired (`E-MX01`, 1.73); under 30 with no children (`E-MX03`, 0.21).
+  - Women: very happy with life and keeping house (`E-FS03`, 0.19); Catholic and very happy with life (`E-FS04`, 0.32); under 30 with a college education (`E-FX04`, 0.12); rarely attends church with a low income (`E-FG01`, 1.57); 60 or older with low occupational prestige (`E-FG02`, 0.53).
+- **Supported (8):** nothing fails, but the holdout interval overlaps the population's rate. These rules cover only 47-135 holdout respondents, so the holdout has little power. They include the women's unhappy-marriage rule (`E-FS01`, 1.70, interval 1.00-2.74).
+- Two rules that task E highlights nearly vanish in the holdout, although they still count as supported: women working full time at 60 or older (`E-FX01`, lift 1.64 in discovery, 1.09 in the holdout) and men with a middle income and a better-educated spouse (`E-MG01`, 0.61 then 0.96; also weak in the never-divorced and weighted checks).
+- **Not replicated (2):** two risk rules for women, low income with a spouse of a different religion (`E-FS02`, 1.84 in discovery, 0.83 in the holdout) and Black respondents with low occupational prestige (`E-FX02`, 1.85 then 0.87).
+- 12 of the 19 holdout lifts are closer to 1 than task E's discovery lifts. That is expected after picking 19 rules from 9,716 candidates, so quote the holdout figures.
+- The checks test each rule within its own sex. They do not retest the difference between men and women that defines the sex-specific kind.
+
+**Task E: interaction hypotheses**
+
+Rate ratio of "pretty happy" (`還算快樂`) to "very happy" (`很快樂`) marriages, under 40 versus 50 or older, in the holdout ([results/interactions/holdout/report.md](../results/interactions/holdout/report.md); method in [interactions.md](interactions.md)):
+
+| ID | Population | Under 40 (95% CI) | 50 or older (95% CI) | Ratio of ratios (p) | Discovery | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| E-I01 | married men | 1.89 (1.21-2.94) | 1.68 (1.30-2.18) | 1.12 (0.66) | 2.60 (1.2e-07) | same direction, not significant |
+| E-I02 | married women | 2.75 (1.72-4.38) | 1.19 (0.79-1.79) | 2.30 (0.008) | 1.51 (0.047) | supported |
+
+- For married women, the gap between "pretty happy" and "very happy" marriages is larger under 40 in both splits. For married men it is about the same at both ages in the holdout, so the strong discovery pattern does not replicate.
+- Task E looked at these holdout results once before the handover and did not change the hypotheses (PR #8). The test is therefore not fully blind, but the hypotheses were fixed on the discovery split.
+- `had_affair` is lifetime while happiness is current, so the smaller gap at 50 or older may partly reflect affairs long ago (see [interactions.md](interactions.md)).
 
 **Decision tree** (depth 4, at least 200 respondents per leaf; holdout ROC AUC 0.72)
 
