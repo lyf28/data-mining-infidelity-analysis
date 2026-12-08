@@ -76,6 +76,8 @@ Options: `--min-count`, `--max-len`, `--alpha`, `--min-lift`, `--min-gain`, `--p
 
 Two interaction patterns seen while comparing the sexes (the "very happy" vs "pretty happy" gap is larger under 40) are handed to task D as hypotheses: [interactions](interactions.md).
 
+Robustness (bootstrap, settings, survey weights, era) of the 19 hand-over rules: [robustness](robustness.md) — 12 grade A, 7 grade B, none C.
+
 ## Limits
 
 - Associations in self-reported survey data, not causes, and not predictions about any individual.
