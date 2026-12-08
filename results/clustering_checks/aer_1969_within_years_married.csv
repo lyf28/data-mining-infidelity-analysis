@@ -1,0 +1,9 @@
+years_married_group,mean_lowest,mean_others,size_lowest,size_others
+up_to_3_months,0.1,0,10,1
+4_6_months,0,0.25,6,4
+6_12_months,0.103448,0,29,2
+1_2_years,0.1375,0.125,80,8
+3_5_years,0.255814,0.258065,43,62
+6_8_years,0.272727,0.283333,22,60
+9_11_years,0.28,0.311111,25,45
+12_plus_years,0.333333,0.302564,9,195

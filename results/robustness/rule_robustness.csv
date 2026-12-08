@@ -1,0 +1,20 @@
+rule_id,kind,sex,direction,antecedent,boot_pass,boot_selected,grid_pass,grid_selected,lift,weighted_lift,era1_n,era1_lift,era2_n,era2_lift,era3_n,era3_lift,grade
+E-MS01,strongest,男,risk,marriage_happiness=不太快樂,1,0.99,6,6,2.59538,2.60405,42,2.23842,36,3.03584,51,2.59018,A
+E-MS02,strongest,男,risk,life_happiness=不太快樂 & children_3=3個以上,0.53,0.25,6,3,1.72994,1.6768,45,2.21977,30,1.82151,71,1.41756,B
+E-MS03,strongest,男,protective,age_group=29歲以下 & marriage_happiness=很快樂,1,0.95,9,9,0.19911,0.169068,104,0.282493,65,0.0840695,67,0.187774,A
+E-MS04,strongest,男,protective,age_group=29歲以下 & prestige_3=高,0.49,0.48,6,6,0.117475,0.100003,42,0.139901,26,0,32,0.196576,B
+E-MX01,synergy,男,risk,religion=無宗教 & work_status=退休,0.69,0.52,6,6,1.64465,1.64573,14,1.25911,37,1.62459,74,1.78512,B
+E-MX02,synergy,男,risk,work_status=退休 & same_religion=不同,0.69,0.44,6,6,1.61416,1.6107,11,2.67085,22,0.745161,98,1.79727,B
+E-MX03,synergy,男,protective,age_group=29歲以下 & children_3=沒有,0.84,0.48,9,9,0.261056,0.271223,76,0.309256,47,0.116266,57,0.331075,A
+E-MX04,synergy,男,protective,age_group=29歲以下 & life_happiness=很快樂,0.45,0.35,6,6,0.306838,0.361196,52,0.451989,40,0.136613,42,0.299544,B
+E-MG01,sex_specific,男,protective,income_3=中 & spouse_edu_gap=配偶較高,0.87,0.63,9,9,0.608985,0.649369,88,0.60094,97,0.450682,114,0.772509,A
+E-FS01,strongest,女,risk,marriage_happiness=不太快樂,1,0.55,9,9,2.38527,2.42321,62,2.00706,52,2.66594,96,2.53302,A
+E-FS02,strongest,女,risk,income_3=低 & same_religion=不同,0.93,0.33,9,9,1.84421,1.59449,62,1.67255,61,2.43493,109,1.62249,A
+E-FS03,strongest,女,protective,life_happiness=很快樂 & work_status=持家,0.83,0.22,9,9,0.38787,0.371909,240,0.432075,153,0.194158,172,0.514102,A
+E-FS04,strongest,女,protective,religion=天主教 & life_happiness=很快樂,0.79,0.21,9,9,0.396286,0.429712,213,0.389476,161,0.369021,179,0.432248,A
+E-FX01,synergy,女,risk,age_group=60歲以上 & work_status=全職,0.65,0.31,9,6,1.63584,1.69803,40,1.81471,46,1.50684,99,1.67473,B
+E-FX02,synergy,女,risk,race=黑人 & prestige_3=低,0.76,0.09,9,6,1.85246,1.89481,52,2.59245,56,1.23776,61,1.812,A
+E-FX03,synergy,女,protective,children_3=沒有 & religiosity_3=高(幾乎每週去),0.86,0.31,9,9,0.326111,0.358113,88,0.353516,83,0.357906,85,0.260075,A
+E-FX04,synergy,女,protective,age_group=29歲以下 & education_3=大學,0.79,0.21,9,9,0.37654,0.451329,68,0.152497,72,0.412586,54,0.614066,A
+E-FG01,sex_specific,女,risk,religiosity_3=低(幾乎不去教堂) & income_3=低,0.89,0.27,9,9,1.67884,1.5463,183,1.75663,186,1.86329,178,1.36612,A
+E-FG02,sex_specific,女,protective,age_group=60歲以上 & prestige_3=低,0.56,0.06,9,9,0.625632,0.574714,157,0.396298,107,0.647798,153,0.866917,B

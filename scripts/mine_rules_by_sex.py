@@ -311,10 +311,7 @@ def select_rules(table: pd.DataFrame, contrasts: pd.DataFrame, params: dict) -> 
     The same conditions are never handed over twice for one sex.
     """
     table = add_synergy(table)
-    ok = (
-        (table["q_value"] < params["alpha"]) & _strong(table, params) & table["productive"]
-        & (table["length"] <= params["handover_max_len"]) & table["antecedent"].map(_readable)
-    )
+    ok = passes_filters(table, params)
     pool = table[ok].copy()
     pool["strength"] = np.where(pool["direction"] == "risk",
                                 pool["rate_low"] / pool["base_rate"],
@@ -343,7 +340,8 @@ def select_rules(table: pd.DataFrame, contrasts: pd.DataFrame, params: dict) -> 
             syn = part[part["length"] == 2]
             syn = syn[syn["synergy"] >= params["min_synergy"]] if direction == "risk" \
                 else syn[syn["synergy"] <= 1 / params["min_synergy"]]
-            syn = syn.assign(_s=np.abs(np.log(syn["synergy"])))
+            with np.errstate(divide="ignore"):
+                syn = syn.assign(_s=np.abs(np.log(syn["synergy"])))
             take(syn.sort_values(["_s", "n"], ascending=False), "synergy", k)
 
     if len(contrasts):
@@ -437,6 +435,28 @@ def rule_file(selected: pd.DataFrame, contrasts: pd.DataFrame, married_only: boo
     return pd.DataFrame(rows, columns=list(rt.RULE_FILE_COLUMNS))
 
 
+def mine_all(discovery: pd.DataFrame, params: dict) -> dict:
+    """Mine, adjust, contrast and select on one (already filtered) discovery frame."""
+    frames = {sex: discovery[discovery["sex"] == sex] for sex in SEXES}
+    tables = {sex: mine_sex(discovery, sex, params) for sex in SEXES}
+    candidates = pd.concat(tables.values(), ignore_index=True)
+    candidates["q_value"] = bh_adjust(candidates["p_value"].to_numpy())
+    for sex in SEXES:
+        tables[sex] = candidates[candidates["sex"] == sex].reset_index(drop=True)
+    contrasts = contrast(tables, frames)
+    selected = select_rules(candidates, contrasts, params)
+    return dict(frames=frames, tables=tables, candidates=candidates,
+                contrasts=contrasts, selected=selected)
+
+
+def passes_filters(candidates: pd.DataFrame, params: dict) -> pd.Series:
+    """The per-rule criteria of ``select_rules`` (before ranking and picking)."""
+    return (
+        (candidates["q_value"] < params["alpha"]) & _strong(candidates, params) & candidates["productive"]
+        & (candidates["length"] <= params["handover_max_len"]) & candidates["antecedent"].map(_readable)
+    )
+
+
 def run(root: Path = ROOT, out_dir: Path | None = None, rule_path: Path | None = None,
         params: dict | None = None, figures: bool = True) -> dict:
     params = {**DEFAULTS, **(params or {})}
@@ -447,14 +467,9 @@ def run(root: Path = ROOT, out_dir: Path | None = None, rule_path: Path | None =
     discovery = load_discovery(root)
     if params["married_only"]:
         discovery = discovery[rt.condition_mask(discovery, (MARRIED,))].reset_index(drop=True)
-    frames = {sex: discovery[discovery["sex"] == sex] for sex in SEXES}
-    tables = {sex: mine_sex(discovery, sex, params) for sex in SEXES}
-    candidates = pd.concat(tables.values(), ignore_index=True)
-    candidates["q_value"] = bh_adjust(candidates["p_value"].to_numpy())
-    for sex in SEXES:
-        tables[sex] = candidates[candidates["sex"] == sex].reset_index(drop=True)
-    contrasts = contrast(tables, frames)
-    selected = select_rules(candidates, contrasts, params)
+    mined = mine_all(discovery, params)
+    frames, tables, candidates = mined["frames"], mined["tables"], mined["candidates"]
+    contrasts, selected = mined["contrasts"], mined["selected"]
     handover = rule_file(selected, contrasts, params["married_only"])
 
     columns = ["sex", "antecedent", "length", "direction", "n", "affairs", "support",

@@ -270,3 +270,82 @@ def test_only_discovery_interaction_results_are_committed(tmp_path):
     for name in ("interactions.csv", "report.md"):
         assert (tmp_path / name).read_text(encoding="utf-8") == \
             (INTERACTION_DIR / "discovery" / name).read_text(encoding="utf-8"), name
+
+
+# ------------------------------------------------------------------ robustness checks
+
+import cluster_checks as cc  # noqa: E402
+import rule_robustness as rr  # noqa: E402
+
+ROBUST_DIR = ROOT / "results" / "robustness"
+
+
+def test_robustness_covers_every_handover_rule():
+    committed = pd.read_csv(ROBUST_DIR / "rule_robustness.csv")
+    rules = pd.read_csv(ROOT / mr.RULE_FILE)
+    assert list(committed["rule_id"]) == list(rules["rule_id"])
+    assert committed["boot_pass"].between(0, 1).all()
+    assert (committed["boot_selected"] <= committed["boot_pass"] + 1e-9).all()
+    assert committed["grid_pass"].between(0, len(rr.GRID)).all()
+
+
+def test_robustness_weighted_and_era_columns_are_current():
+    committed = pd.read_csv(ROBUST_DIR / "rule_robustness.csv")
+    fresh = rr.weighted_and_era(rr.load_population(), rr.load_handover())
+    for column in fresh.columns.drop("rule_id"):
+        assert np.allclose(fresh[column].to_numpy(float), committed[column].to_numpy(float), equal_nan=True), column
+
+
+def test_robustness_grade_matches_definition():
+    committed = pd.read_csv(ROBUST_DIR / "rule_robustness.csv")
+    assert list(rr.grade(committed)) == list(committed["grade"])
+
+
+def test_weighted_rate_uses_weights():
+    frame = pd.DataFrame({"weight": [1.0, 3.0], rt.TARGET: [1, 0]})
+    assert rr._weighted_rate(frame) == pytest.approx(0.25)
+
+
+def test_bootstrap_runs_and_finds_the_strongest_rule():
+    data, rules = rr.load_population(), rr.load_handover()
+    out = rr.bootstrap(data, rules, n_boot=2, seed=1)
+    strongest = out.set_index("rule_id").loc["E-MS01"]
+    assert strongest["boot_pass"] == 1.0
+
+
+def test_mantel_haenszel_removes_a_pure_confounder():
+    """Exposure only goes with the strata; within strata it has no effect."""
+    strata = pd.Series(["s1"] * 400 + ["s2"] * 400)
+    exposed = np.array([1] * 300 + [0] * 100 + [1] * 100 + [0] * 300)
+    rng = np.random.default_rng(0)
+    y = (rng.random(800) < np.where(strata == "s1", 0.1, 0.5)).astype(int)
+    out = cc.mantel_haenszel(exposed, y, strata)
+    assert out["crude_or"] < 0.5
+    assert 0.6 < out["mh_or"] < 1.6
+
+
+def test_lr_test_detects_added_information():
+    rng = np.random.default_rng(1)
+    control = pd.Series(rng.choice(list("ab"), 2000))
+    cluster = pd.Series(rng.choice(list("xy"), 2000))
+    y = (rng.random(2000) < np.where(cluster == "x", 0.4, 0.1)).astype(int)
+    assert cc.lr_test(control, cluster, y)["p_value"] < 1e-6
+    noise = pd.Series(rng.choice(list("xy"), 2000))
+    assert cc.lr_test(control, noise, y)["p_value"] > 0.001
+
+
+def test_lca_recovers_planted_classes():
+    rng = np.random.default_rng(2)
+    truth = rng.integers(2, size=800)
+    probs = np.array([[0.85, 0.1, 0.05], [0.05, 0.1, 0.85]])
+    x = np.column_stack([np.array([rng.choice(3, p=probs[t]) for t in truth]) for _ in range(6)]).astype(np.int16)
+    fit = cc.lca(x, 2, n_starts=5, seed=0)
+    assert adjusted_rand_score(truth, fit["assign"]) > 0.8
+    assert cc.lca(x, 1, 1, 0)["bic"] > fit["bic"]
+
+
+def test_committed_cluster_checks_are_up_to_date(tmp_path):
+    cc.run(out_dir=tmp_path)
+    committed = ROOT / cc.OUT_DIR
+    for path in sorted(committed.glob("*.csv")) + [committed / "report.md"]:
+        assert (tmp_path / path.name).read_text(encoding="utf-8") == path.read_text(encoding="utf-8"), path.name

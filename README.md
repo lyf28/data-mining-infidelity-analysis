@@ -71,7 +71,9 @@ on the discovery split (writes `rules/E_by_sex.csv` and `results/rules_by_sex/`)
 `python scripts/cluster_marriage_types.py` clusters the 1969 and 1974 surveys into
 marriage types (writes `results/clustering/`). `python scripts/interaction_by_sex.py`
 checks task E's interaction hypotheses (`hypotheses/E_interactions.csv`) on the
-discovery split; task D adds `--split holdout`.
+discovery split; task D adds `--split holdout`. Robustness: `python scripts/rule_robustness.py`
+(bootstrap, settings, weights and era for the task E rules) and `python scripts/cluster_checks.py`
+(years-married control and latent class analysis for the clusters).
 
 ## Documentation
 
@@ -85,3 +87,4 @@ discovery split; task D adds `--split holdout`.
 - [Rules by sex and sex contrast](docs/rules_by_sex.md)
 - [Marriage-type clustering](docs/clustering.md)
 - [Interaction hypotheses for task D](docs/interactions.md)
+- [Robustness of the task E rules](docs/robustness.md)
