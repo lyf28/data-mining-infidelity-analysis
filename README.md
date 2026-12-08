@@ -66,6 +66,12 @@ in `data/raw/`. Use committed copies for validation; GSS acquisition code is not
 For existing analyses, run `python scripts/validate_rules.py` (GSS rules and tree)
 or `python scripts/external_validation.py` (older survey comparisons). Both write
 to `results/validation/`; see the analysis documentation below for options.
+Task E: `python scripts/mine_rules_by_sex.py` mines rules for married men and women
+on the discovery split (writes `rules/E_by_sex.csv` and `results/rules_by_sex/`), and
+`python scripts/cluster_marriage_types.py` clusters the 1969 and 1974 surveys into
+marriage types (writes `results/clustering/`). `python scripts/interaction_by_sex.py`
+checks task E's interaction hypotheses (`hypotheses/E_interactions.csv`) on the
+discovery split; task D adds `--split holdout`.
 
 ## Documentation
 
@@ -76,3 +82,6 @@ to `results/validation/`; see the analysis documentation below for options.
 - [Fair (1978) literature review](docs/literature_review.md)
 - [Rule validation](docs/rule_validation.md)
 - [External survey comparisons](docs/external_validation.md)
+- [Rules by sex and sex contrast](docs/rules_by_sex.md)
+- [Marriage-type clustering](docs/clustering.md)
+- [Interaction hypotheses for task D](docs/interactions.md)
