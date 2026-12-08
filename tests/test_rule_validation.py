@@ -282,6 +282,15 @@ def test_figures_are_written(fresh_run):
         assert (fresh_run["out"] / name).stat().st_size > 10_000
 
 
+def test_lift_ticks_stay_apart_on_wide_axes():
+    import validation_figures as vf
+
+    assert vf.lift_ticks(0.45, 3.3) == [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 3]
+    wide = vf.lift_ticks(0.018, 3.9)
+    assert wide == [0.02, 0.05, 0.1, 0.25, 0.5, 1, 2]
+    assert min(b / a for a, b in zip(wide, wide[1:])) >= 2
+
+
 def test_cli_reports_rule_errors(tmp_path, capsys):
     bad = write(tmp_path, HEADER + "X,C,risk,marriage_happiness=不快樂,,\n")
     assert vr.main(["--rules", str(bad), "--out", str(tmp_path / "out"), "--no-figures"]) == 1

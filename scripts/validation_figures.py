@@ -187,6 +187,17 @@ def plot_tree(result: dt.TreeResult, data: pd.DataFrame, path) -> None:
     plt.close(fig)
 
 
+DENSE_LIFT_TICKS = (0.25, 0.33, 0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 3, 4)
+# At least 2x apart, so labels stay apart when a small rule's interval stretches the axis.
+WIDE_LIFT_TICKS = (0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8)
+
+
+def lift_ticks(low: float, high: float) -> list[float]:
+    """Log-axis ticks for lifts: dense near 1 unless the axis spans more than 20x."""
+    pool = DENSE_LIFT_TICKS if high / low <= 20 else WIDE_LIFT_TICKS
+    return [t for t in pool if low <= t <= high]
+
+
 def plot_rule_lifts(table: pd.DataFrame, path) -> None:
     """Dot plot of each rule's lift under every check, with the verdict on the right."""
     use_cjk_font()
@@ -230,7 +241,7 @@ def plot_rule_lifts(table: pd.DataFrame, path) -> None:
     ax.axvline(1, color=AXIS, lw=1.2, zorder=1)
     ax.set_xscale("log")
     ax.set_xlim(low, high)
-    ticks = [t for t in (0.25, 0.33, 0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 3, 4) if low <= t <= high]
+    ticks = lift_ticks(low, high)
     ax.set_xticks(ticks, [f"{t:g}" for t in ticks])
     ax.xaxis.set_minor_locator(NullLocator())
     ax.set_ylim(-0.5, count - 0.5)
