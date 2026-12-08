@@ -66,7 +66,7 @@ Activate the environment first (`.venv\Scripts\Activate.ps1` on Windows PowerShe
 | `rule_checks.csv` | All numbers per rule (rates, intervals, lifts, statuses, verdict). |
 | `tree_leaf_checks.csv` | The same for each tree leaf. |
 | `tree.txt` | The fitted tree as text. |
-| `decision_tree.png`, `rule_lifts.png` | Slide-ready figures with Traditional Chinese labels. |
+| `decision_tree.png`, `rule_lifts_<source>.png` | Slide-ready figures with Traditional Chinese labels; one lift figure per rule source (`rule_lifts_C.png`, `rule_lifts_E.png`, `rule_lifts_proposal.png`). |
 
 Options: `--data balanced` uses `data/processed/gss_clean_balanced.csv` (output in `results/validation/balanced/`); `--rules FILE ...` checks only some files; `--no-figures` skips the PNGs; `--check-only` only checks the rule files' format and labels, computing and writing nothing (for tasks C and E before handover, so they do not see holdout results). The tests compare a fresh run with the committed results, so rerun the script and commit its output whenever rules or code change.
 
@@ -76,7 +76,7 @@ Scripts: `rule_tools.py` (data, split, rule parsing, rates), `decision_tree.py`,
 
 ## Findings so far
 
-Task E has handed over 19 rules (`rules/E_by_sex.csv`) and two interaction hypotheses (`hypotheses/E_interactions.csv`). Task C's rules are not in yet. The current run checks the project proposal's claims (`rules/proposal_hypotheses.csv`), task E's rules and the decision tree's leaves.
+Task C has handed over 47 rules (`rules/C_overall.csv`), and task E 19 rules (`rules/E_by_sex.csv`) plus two interaction hypotheses (`hypotheses/E_interactions.csv`). The current run checks the project proposal's claims (`rules/proposal_hypotheses.csv`), both tasks' rules and the decision tree's leaves.
 
 **Proposal claims**
 
@@ -96,6 +96,26 @@ Task E has handed over 19 rules (`rules/E_by_sex.csv`) and two interaction hypot
 - **Religion goes with fewer affairs**: weekly attendance is protective and having no religion is a risk in every check, though the attendance gap shrinks over time (lift 0.67, 0.72, 0.81).
 - The proposal's combination (unhappy marriage + rarely attends) roughly doubles the rate (35%) and replicates, but rests on 203 respondents (49 in the holdout); its interval is wide.
 - "The longer the marriage, the more affairs" cannot be checked here: this GSS extract has no marriage-duration column. The 1969 and 1974 surveys record it; see [external_validation.md](external_validation.md).
+
+**Task C: rules for the whole sample**
+
+Task C mined these on the discovery split only, so the holdout is an independent test. 33 rules are measured against all respondents (17.6%) and 14 against currently married respondents (`population` `marital_now=已婚`). Method and ranking: [results/overall_patterns/report.md](../results/overall_patterns/report.md).
+
+| Direction | Rules | Robust | Supported | Not replicated |
+| --- | --- | --- | --- | --- |
+| Risk | 27 | 23 | 3 | 1 |
+| Protective | 20 | 13 | 7 | 0 |
+| All | 47 | 36 | 10 | 1 |
+
+- **Robust (36):** C01-C10, C12, C13, C15, C16, C18-C23, C25-C27, C29, C30, C33-C35, C38, C41-C47. Recurring conditions:
+  - Unhappiness: all 8 rules with a "not too happy" marriage or life are robust, led by unhappily married men (`C01`, holdout lift 3.35) and unhappy Black men (`C02`, 2.47).
+  - Low religious attendance or no religion, often together with older age.
+  - Protective: very happy marriage or life, weekly attendance, and being under 30, for example very happy Catholic homemakers (`C29`, 0.09).
+- **Supported (10):** C11, C14, C17, C28, C31, C32, C36, C37, C39, C40. All but `C17` are weak in the holdout, which has only 51-110 of their respondents each (`C39` is also weak among the never divorced). `C17` (60 or older, graduate degree, rarely attends) passes the holdout but goes the other way in the 1990s (lift 0.95).
+- `C36` (aged 30-39, weekly attendance, spouse less educated; married) nearly vanishes in the holdout (lift 0.28 in discovery, 0.92 in the holdout), although it still counts as supported.
+- **Not replicated (1):** `C24` (60 or older, college education, low income; risk), lift 1.62 in discovery and 0.88 in the holdout.
+- 34 of the 47 holdout lifts are closer to 1 than the discovery lifts in task C's notes. The most extreme protective rules shrink most (`C28` 0.06 to 0.37, `C30` 0.09 to 0.34) but stay protective, so quote the holdout figures.
+- 19 of the 27 risk rules require `sex=男`, and 5 of the 20 protective rules require `sex=女`. They are measured against both sexes together, so part of their lift is the sex gap itself (being a man alone has lift 1.28, P1). Task E's rules, mined within each sex, do not have this overlap.
 
 **Task E: rules for married men and women**
 
