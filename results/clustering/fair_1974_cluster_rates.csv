@@ -1,0 +1,5 @@
+cluster,description,n,share,affairs,affair_rate,rate_low,rate_high,lift
+1,"age_group=20_24, years_married_group=1_4_years, children_count_group=none",1971,0.309614,385,0.195332,0.178429,0.21342,0.605692
+2,"years_married_group=over_10_years_oldest_child_12_17, age_group=30_34, children_count_group=two",1855,0.291392,704,0.379515,0.357702,0.401825,1.17681
+3,"years_married_group=5_7_years, children_count_group=one, age_group=25_29",1742,0.273641,657,0.377153,0.354686,0.40016,1.16949
+4,"years_married_group=over_10_years_oldest_child_18_plus, age_group=40_plus, children_count_group=three",798,0.125353,307,0.384712,0.351584,0.418944,1.19293

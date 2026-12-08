@@ -1,0 +1,11 @@
+cluster,feature,mode,share_in_cluster,share_overall,over_representation
+1,age_group,25_29,0.278515,0.254576,1.09403
+1,years_married_group,12_plus_years,0.517241,0.339434,1.52383
+1,has_children,yes,0.952255,0.715474,1.33094
+1,marriage_happiness,happier_than_average,0.442971,0.322795,1.3723
+1,religiousness,somewhat_religious,0.408488,0.31614,1.29211
+2,age_group,20_24,0.482143,0.194676,2.47665
+2,years_married_group,1_2_years,0.357143,0.146423,2.43912
+2,has_children,no,0.683036,0.284526,2.40061
+2,marriage_happiness,very_happy,0.638393,0.386023,1.65377
+2,religiousness,not_at_all_religious,0.459821,0.272879,1.68508

@@ -1,0 +1,3 @@
+hypothesis_id,population,exposure,reference,group_a,group_b,claim,note
+E-I01,sex=男 & marital_now=已婚,marriage_happiness=還算快樂,marriage_happiness=很快樂,age_group=29歲以下|30-39歲,age_group=50-59歲|60歲以上,a_larger,"Discovery split: 'pretty happy' vs 'very happy' rate ratio 3.2 under 40 and 1.2 at 50+ (interaction p=1.2e-07)"
+E-I02,sex=女 & marital_now=已婚,marriage_happiness=還算快樂,marriage_happiness=很快樂,age_group=29歲以下|30-39歲,age_group=50-59歲|60歲以上,a_larger,"Discovery split: rate ratio 2.2 under 40 and 1.5 at 50+ (interaction p=0.047)"
