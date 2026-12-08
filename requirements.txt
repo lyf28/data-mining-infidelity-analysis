@@ -3,6 +3,9 @@ numpy>=1.26,<3
 pandas>=2.2,<3
 # Dataset acquisition.
 statsmodels>=0.14,<0.16
+#Overall pattern discovery
+mlxtend
+pysubgroup
 # Existing analysis scripts and figures.
 scikit-learn>=1.4,<2
 matplotlib>=3.8,<4

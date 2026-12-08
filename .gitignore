@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Pytest temporary files
+.pytest_tmp/
+.pytest_cache/
