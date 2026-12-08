@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import unicodedata
 import warnings
 
 import matplotlib
@@ -49,6 +50,7 @@ VERDICT_ZH = {
     "robust": "穩健", "supported": "大致成立", "mixed": "有疑慮",
     "not replicated": "不成立", "insufficient": "樣本不足",
 }
+SOURCE_ZH = {"C": "Task C 整體規則", "E": "Task E 男女分開的規則", "proposal": "提案假設"}
 
 
 def use_cjk_font() -> None:
@@ -78,6 +80,25 @@ def conditions_zh(text: str, joiner: str = " ＋ ") -> str:
         f"{COLUMN_ZH.get(c.column, c.column)}：{'/'.join(_label(v) for v in c.values)}"
         for c in rt.parse_conditions(text)
     )
+
+
+def _em(text: str) -> float:
+    """Approximate label width in em: wide (CJK) characters 1, others about half."""
+    return sum(1.0 if unicodedata.east_asian_width(ch) in "WF" else 0.55 for ch in text)
+
+
+def rule_label(rule_id: str, antecedent: str, population: str = "", max_em: float = 30) -> str:
+    """Y-axis label: the conditions, wrapped to fit the left margin, then the population."""
+    lines = [f"{rule_id}  "]
+    for i, part in enumerate(conditions_zh(antecedent, "\n").splitlines()):
+        if i and _em(lines[-1] + " ＋ " + part) > max_em:
+            lines[-1] += " ＋"
+            lines.append(part)
+        else:
+            lines[-1] += (" ＋ " if i else "") + part
+    if population:
+        lines.append(f"（僅限 {conditions_zh(population, '、')}）")
+    return "\n".join(lines)
 
 
 def _text_on(fill) -> str:
@@ -198,7 +219,7 @@ def lift_ticks(low: float, high: float) -> list[float]:
     return [t for t in pool if low <= t <= high]
 
 
-def plot_rule_lifts(table: pd.DataFrame, path) -> None:
+def plot_rule_lifts(table: pd.DataFrame, path, source: str | None = None) -> None:
     """Dot plot of each rule's lift under every check, with the verdict on the right."""
     use_cjk_font()
     rows = table.reset_index(drop=True).fillna({"population": ""})
@@ -246,8 +267,7 @@ def plot_rule_lifts(table: pd.DataFrame, path) -> None:
     ax.xaxis.set_minor_locator(NullLocator())
     ax.set_ylim(-0.5, count - 0.5)
     ax.set_yticks(range(count),
-                  [f"{r['rule_id']}  {conditions_zh(r['antecedent'])}"
-                   + (f"\n（僅限 {conditions_zh(r['population'], '、')}）" if r["population"] else "")
+                  [rule_label(r["rule_id"], r["antecedent"], r["population"])
                    for _, r in rows.iloc[::-1].iterrows()],
                   fontsize=10)
     ax.tick_params(axis="y", length=0)
@@ -264,7 +284,10 @@ def plot_rule_lifts(table: pd.DataFrame, path) -> None:
     ax.text(1.015, count - 0.5, "判定", transform=ax.get_yaxis_transform(), ha="left",
             va="bottom", fontsize=9.5, color=INK_2)
 
-    fig.text(0.012, 1 - 0.22 / height, "候選規則換個方式檢查後還成立嗎？", fontsize=15,
+    title = "候選規則換個方式檢查後還成立嗎？"
+    if source:
+        title += f"（{SOURCE_ZH.get(source, source)}）"
+    fig.text(0.012, 1 - 0.22 / height, title, fontsize=15,
              weight="bold", ha="left", va="top")
     fig.text(0.012, 1 - 0.62 / height,
              "穩健 = 每項檢查都通過；大致成立 = 方向都對，但有檢查不顯著；"
