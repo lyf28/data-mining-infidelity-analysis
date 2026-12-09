@@ -2,6 +2,8 @@
 
 Study associations between recorded infidelity outcomes and demographic, marital, religious, and family characteristics.
 The repository contains survey data, integrity checks, and analysis scripts. Results describe associations, not causes.
+The project's findings, report figures, limitations and ethics are summarized in Traditional Chinese in
+[README.zh-TW.md](README.zh-TW.md).
 
 ## Datasets
 
@@ -26,6 +28,7 @@ tests/            Automated checks
 docs/             Dataset definitions and methods
 rules/            Candidate rules and their format
 results/          Saved analysis outputs
+reports/figures/  Report figures (Fair/AER EDA and the final summary)
 requirements.txt  Python dependencies
 ```
 
@@ -73,10 +76,13 @@ marriage types (writes `results/clustering/`). `python scripts/interaction_by_se
 checks task E's interaction hypotheses (`hypotheses/E_interactions.csv`) on the
 discovery split; task D adds `--split holdout`. Robustness: `python scripts/rule_robustness.py`
 (bootstrap, settings, weights and era for the task E rules) and `python scripts/cluster_checks.py`
-(years-married control and latent class analysis for the clusters).
+(years-married control and latent class analysis for the clusters). `python scripts/final_report.py`
+draws the report figures (`reports/figures/final/`) and summary tables (`results/final/`) from the
+committed results; rerun it after any upstream result changes.
 
 ## Documentation
 
+- [Findings in Traditional Chinese (中文分析報告)](README.zh-TW.md)
 - [Dataset sources and variables](docs/datasets.md)
 - [Data quality and balancing](docs/data_quality.md)
 - [Fair and AER preprocessing](docs/preprocessing.md)
