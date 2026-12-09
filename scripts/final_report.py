@@ -6,6 +6,7 @@ committed results of the other analyses; run those first:
 
     python scripts/validate_rules.py
     python scripts/external_validation.py
+    python scripts/model_comparison.py
     python scripts/final_report.py
 
 Options: --out (tables), --fig-dir (figures), --no-figures.
@@ -30,6 +31,7 @@ RULE_CHECKS = rt.ROOT / "results" / "validation" / "full" / "rule_checks.csv"
 LEAF_CHECKS = rt.ROOT / "results" / "validation" / "full" / "tree_leaf_checks.csv"
 CLAIM_CHECKS = rt.ROOT / "results" / "validation" / "external" / "claim_checks.csv"
 ADJUSTED = rt.ROOT / "results" / "validation" / "external" / "adjusted_ratios.csv"
+MODEL_DIR = rt.ROOT / "results" / "models"
 SURVEY_1969 = rt.ROOT / "data" / "raw" / "affairs_both_1969.csv"
 SURVEY_1974 = rt.ROOT / "data" / "raw" / "affairs_women_1974.csv"
 MIN_N = 30
@@ -199,6 +201,12 @@ def run(out_dir=None, fig_dir=None, figures: bool = True) -> dict:
         ff.plot_top_rules(top[top["direction"] == "risk"], "risk", figs / "05_top_risk_rules.png")
         ff.plot_top_rules(top[top["direction"] == "protective"], "protective",
                           figs / "06_top_protective_rules.png")
+        summary = pd.read_csv(MODEL_DIR / "summary.csv").iloc[0]
+        ff.plot_odds_ratios(pd.read_csv(MODEL_DIR / "odds_ratios.csv"), summary,
+                            figs / "07_adjusted_odds_ratios.png")
+        ff.plot_model_comparison(pd.read_csv(MODEL_DIR / "model_auc.csv"),
+                                 pd.read_csv(MODEL_DIR / "permutation_importance.csv"), summary,
+                                 figs / "08_model_comparison.png")
     return {"tables": tables, "out": out}
 
 

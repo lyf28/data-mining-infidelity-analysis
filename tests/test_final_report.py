@@ -94,5 +94,6 @@ def test_figures_are_written(tmp_path):
     fr.run(out_dir=tmp_path / "tables", fig_dir=tmp_path / "figures")
     names = sorted(p.name for p in (tmp_path / "figures").glob("*.png"))
     assert names == ["01_survey_overview.png", "02_factors_by_sex.png", "03_four_claims.png",
-                     "04_validation_summary.png", "05_top_risk_rules.png", "06_top_protective_rules.png"]
+                     "04_validation_summary.png", "05_top_risk_rules.png", "06_top_protective_rules.png",
+                     "07_adjusted_odds_ratios.png", "08_model_comparison.png"]
     assert all((tmp_path / "figures" / n).stat().st_size > 50_000 for n in names)

@@ -348,3 +348,167 @@ def plot_top_rules(table: pd.DataFrame, direction: str, path) -> None:
     _title(fig, height, title, "依驗證組（holdout）的結果；「僅限」= 這條規則只在該族群內比較")
     _note(fig, height, note)
     _save(fig, path)
+
+
+# Multivariable models (results/models/) ------------------------------------------------------
+
+# Odds-ratio panels, drawn in two columns. Education, income, prestige and era stay in the
+# model but are not drawn; their rows are in results/models/odds_ratios.csv.
+OR_COLUMNS = (
+    ("marriage_happiness", "life_happiness", "sex", "age_group", "children_3"),
+    ("religiosity_3", "religion", "work_status", "race"),
+)
+LEVEL_ZH = {"男": "男性", "女": "女性"}
+OR_TICKS = (0.5, 0.67, 1, 1.5, 2, 3, 4)
+MODEL_ZH = {"logistic": "邏輯斯迴歸", "tree": "決策樹（深度 4）", "forest": "隨機森林",
+            "boosting": "梯度提升"}
+# Categorical slots 1-2: the second feature set adds divorce history and attitude.
+SET_STYLE = {
+    "background": ("#257de0", "o", "背景與婚姻條件"),
+    "with_divorce_attitude": ("#f47230", "s", "再加上離婚史與對外遇的看法"),
+}
+LATER_COLUMNS = {"ever_divorced", "attitude"}
+
+
+def _or_color(row) -> str:
+    """Red or blue when the adjusted interval excludes 1, grey when it does not."""
+    if row["adjusted_low"] > 1:
+        return RISK_COLOR
+    if row["adjusted_high"] < 1:
+        return PROTECTIVE_COLOR
+    return vf.ALL_DATA
+
+
+def plot_odds_ratios(table: pd.DataFrame, summary: pd.Series, path) -> None:
+    """Crude and adjusted odds ratios of the logistic regression, one small panel per condition."""
+    vf.use_cjk_font()
+    row_in, head_in, gap_in, top_in, bottom_in = 0.34, 0.40, 0.24, 1.5, 1.15
+    counts = table["column"].value_counts()
+    body = max(sum(head_in + row_in * counts[c] for c in cols) + gap_in * (len(cols) - 1)
+               for cols in OR_COLUMNS)
+    width, height = 13.0, top_in + body + bottom_in
+    fig = plt.figure(figsize=(width, height), dpi=200)
+    drawn = table[table["column"].isin([c for cols in OR_COLUMNS for c in cols])]
+    low = min(drawn["adjusted_low"].min(), drawn["crude_or"].min()) / 1.12
+    high = max(drawn["adjusted_high"].max(), drawn["crude_or"].max()) * 1.12
+    ticks = [t for t in OR_TICKS if low <= t <= high]
+    for index, columns in enumerate(OR_COLUMNS):
+        plot_left, plot_width = 1.75 + index * 6.45, 3.55
+        y_top = height - top_in
+        for position, column in enumerate(columns):
+            part = table[table["column"] == column].reset_index(drop=True)
+            panel = row_in * len(part)
+            y_top -= head_in
+            ax = fig.add_axes([plot_left / width, (y_top - panel) / height, plot_width / width,
+                               panel / height])
+            reference = LEVEL_ZH.get(part.loc[0, "reference"], part.loc[0, "reference"])
+            fig.text((plot_left - 1.6) / width, (y_top + 0.12) / height,
+                     f"{vf.COLUMN_ZH[column]}（對照：{reference}）", fontsize=10.5, weight="bold",
+                     color=vf.INK, ha="left", va="bottom")
+            ax.axvline(1, color=vf.AXIS, lw=1.2, zorder=1)
+            for y, row in part.iterrows():
+                color = _or_color(row)
+                ax.plot([row["adjusted_low"], row["adjusted_high"]], [y, y], color=color, lw=1.8,
+                        solid_capstyle="round", zorder=2)
+                ax.plot(row["crude_or"], y, "o", ms=7, mfc="none", mec=vf.INK_2, mew=1.1, zorder=3)
+                ax.plot(row["adjusted_or"], y, "o", ms=8, color=color, mec=vf.SURFACE, mew=1.2,
+                        zorder=4)
+                ax.text(1.03, y, f"{row['adjusted_or']:.2f}", transform=ax.get_yaxis_transform(),
+                        ha="left", va="center", fontsize=9.5, color=vf.INK)
+            ax.set_xscale("log")
+            ax.set_xlim(low, high)
+            ax.set_xticks(ticks, [f"{t:g}" for t in ticks])
+            ax.xaxis.set_minor_locator(NullLocator())
+            ax.set_yticks(range(len(part)), [LEVEL_ZH.get(v, v) for v in part["level"]], fontsize=10)
+            ax.set_ylim(len(part) - 0.5, -0.5)
+            _style(ax)
+            last = position == len(columns) - 1
+            ax.tick_params(axis="x", labelbottom=last, length=3 if last else 0)
+            ax.spines["bottom"].set_visible(last)
+            if last:
+                ax.set_xlabel("勝算比（對數刻度；1 = 和對照組一樣）", fontsize=9.5, color=vf.INK_2)
+            y_top -= panel + gap_in
+    handles = [
+        Line2D([], [], marker="o", color=RISK_COLOR, ls="none", ms=8, mec=vf.SURFACE, label="調整後：顯著較高"),
+        Line2D([], [], marker="o", color=PROTECTIVE_COLOR, ls="none", ms=8, mec=vf.SURFACE,
+               label="調整後：顯著較低"),
+        Line2D([], [], marker="o", color=vf.ALL_DATA, ls="none", ms=8, mec=vf.SURFACE, label="調整後：不顯著"),
+        Line2D([], [], marker="o", ls="none", ms=7, mfc="none", mec=vf.INK_2, mew=1.1,
+               label="未調整（只看這一個條件）"),
+    ]
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.008, 1 - 1.0 / height), ncol=4,
+               frameon=False, fontsize=10, handletextpad=0.4, columnspacing=1.8)
+    _title(fig, height, "控制其他條件後，哪些條件還和外遇有關？",
+           "邏輯斯迴歸的勝算比：大於 1 = 外遇較多。實心點 = 同時控制其他條件後，線 = 95% 信賴區間；"
+           "空心圈 = 只看這一個條件；右側數字 = 調整後的勝算比。")
+    _note(fig, height,
+          f"樣本：{int(summary['n']):,} 位目前已婚、各條件都有回答的 GSS 受訪者（外遇比例 {summary['rate']:.1%}）。"
+          "模型同時控制圖中所有條件和教育、收入、職業聲望、調查年代（後四項未畫出）。\n"
+          "離婚史和對外遇的看法可能是外遇之後的結果，所以沒有放進模型。"
+          "外遇比例約 13% 時，勝算比會略大於比例的倍數。關聯不代表因果。")
+    _save(fig, path)
+
+
+def plot_model_comparison(aucs: pd.DataFrame, importance: pd.DataFrame, summary: pd.Series,
+                          path) -> None:
+    """Holdout ROC AUC of four classifiers, and which conditions carry the prediction."""
+    vf.use_cjk_font()
+    height = 6.4
+    fig = plt.figure(figsize=(13, height), dpi=200)
+    top, bottom = 1 - 1.85 / height, 1.25 / height
+    ax = fig.add_axes([0.15, bottom, 0.33, top - bottom])
+    models = list(MODEL_ZH)
+    offsets = {"background": -0.17, "with_divorce_attitude": 0.17}
+    for set_name, (color, marker, _) in SET_STYLE.items():
+        part = aucs[aucs["feature_set"] == set_name].set_index("model")
+        for y, model in enumerate(models):
+            row = part.loc[model]
+            yy = y + offsets[set_name]
+            ax.plot([row["auc_low"], row["auc_high"]], [yy, yy], color=color, lw=1.8,
+                    solid_capstyle="round", zorder=2)
+            ax.plot(row["auc"], yy, marker=marker, ms=8, color=color, mec=vf.SURFACE, mew=1.2, zorder=3)
+            ax.text(row["auc_high"] + 0.006, yy, f"{row['auc']:.2f}", ha="left", va="center",
+                    fontsize=9.5, color=vf.INK)
+    baseline = aucs.loc[aucs["feature_set"] == "marriage_only", "auc"].iloc[0]
+    ax.axvline(0.5, color=vf.AXIS, lw=1.2, zorder=1)
+    ax.axvline(baseline, color=vf.ALL_DATA, lw=1.2, ls=(0, (4, 3)), zorder=1)
+    ax.text(0.5, -0.62, " 隨機猜測", ha="left", va="center", fontsize=9, color=vf.INK_2)
+    ax.text(baseline, -0.62, f" 只用婚姻快樂程度 {baseline:.2f}", ha="left", va="center", fontsize=9,
+            color=vf.INK_2)
+    ax.set_yticks(range(len(models)), [MODEL_ZH[m] for m in models], fontsize=10.5)
+    ax.set_ylim(len(models) - 0.45, -0.85)
+    ax.set_xlim(0.48, 0.8)
+    ax.xaxis.set_major_locator(MultipleLocator(0.05))
+    ax.xaxis.set_minor_locator(NullLocator())
+    _style(ax)
+    ax.set_xlabel("驗證組的 AUC（0.5 = 隨機猜測，1 = 完全正確）", fontsize=9.5, color=vf.INK_2)
+    ax.set_title("四種模型的預測力", loc="left", fontsize=11.5, weight="bold", color=vf.INK, pad=10)
+
+    part = importance[(importance["feature_set"] == "with_divorce_attitude")
+                      & (importance["model"] == "logistic")]
+    part = part.sort_values("auc_drop", ascending=False).head(8).reset_index(drop=True)
+    ax2 = fig.add_axes([0.66, bottom, 0.25, top - bottom])
+    colors = [SET_STYLE["with_divorce_attitude"][0] if c in LATER_COLUMNS else SET_STYLE["background"][0]
+              for c in part["column"]]
+    ax2.barh(range(len(part)), part["auc_drop"], height=0.62, color=colors, zorder=2)
+    for y, value in enumerate(part["auc_drop"]):
+        ax2.text(value + 0.0008, y, f"{value:.3f}", ha="left", va="center", fontsize=9.5, color=vf.INK)
+    ax2.set_yticks(range(len(part)), [vf.COLUMN_ZH[c] for c in part["column"]], fontsize=10.5)
+    ax2.set_ylim(len(part) - 0.5, -0.5)
+    ax2.set_xlim(0, part["auc_drop"].max() * 1.22)
+    ax2.xaxis.set_minor_locator(NullLocator())
+    _style(ax2)
+    ax2.set_xlabel("把這個條件打亂後，驗證組 AUC 下降多少", fontsize=9.5, color=vf.INK_2)
+    ax2.set_title("哪些條件最有預測力（邏輯斯迴歸）", loc="left", fontsize=11.5, weight="bold",
+                  color=vf.INK, pad=10)
+    handles = [Line2D([], [], marker=marker, color=color, ls="none", ms=8, mec=vf.SURFACE, label=label)
+               for color, marker, label in SET_STYLE.values()]
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.008, 1 - 1.0 / height), ncol=2,
+               frameon=False, fontsize=10, handletextpad=0.4, columnspacing=1.8)
+    _title(fig, height, "用這些條件能預測誰有外遇嗎？",
+           "在探索組訓練、在驗證組評分；線 = 95% 信賴區間（重抽樣 1,000 次）。右圖的顏色同左圖：橘色是離婚史與看法。")
+    _note(fig, height,
+          f"樣本：目前已婚者，訓練 {int(summary['n_discovery']):,} 人、驗證 {int(summary['n_holdout']):,} 人"
+          f"（驗證組外遇比例 {summary['holdout_rate']:.1%}）。模型設定事先固定，驗證組只用來評分。\n"
+          "離婚史和對外遇的看法可能是外遇之後的結果，所以分開比較。AUC 約 0.7 代表條件只能粗略排序，無法判斷個人。")
+    _save(fig, path)
