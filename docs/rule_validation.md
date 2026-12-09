@@ -162,7 +162,7 @@ Rate ratio of "pretty happy" (`還算快樂`) to "very happy" (`很快樂`) marr
 
 - After the Benjamini-Hochberg adjustment over all 73 rules, 52 have q < 0.05 in the holdout: 50 of the 51 robust rules, 2 of the 18 supported ones (`C17`, `C28`) and none of the 4 not replicated. The verdicts and the adjustment agree.
 - The one robust rule above 0.05 is `E-MX01` (retired men with no religion, q = 0.057), which has only 39 holdout respondents.
-- A summary of all results in Traditional Chinese, with the report figures, is in [README.zh-TW.md](../README.zh-TW.md).
+- A summary of all results in Traditional Chinese, with the report figures, is in [README.md](../README.md).
 
 ## Interpreting the results
 

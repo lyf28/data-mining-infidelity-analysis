@@ -1,101 +1,372 @@
-# Data Mining: Factors Associated with Infidelity
+# 哪些條件和外遇有關？資料探勘期末專題分析報告
 
-Study associations between recorded infidelity outcomes and demographic, marital, religious, and family characteristics.
-The repository contains survey data, integrity checks, and analysis scripts. Results describe associations, not causes.
-The project's findings, report figures, limitations and ethics are summarized in Traditional Chinese in
-[README.zh-TW.md](README.zh-TW.md). A draft of the final presentation and its speaker script is in
-[presentation/](presentation/README.md).
+資料檔與各腳本的英文說明見 [README.en.md](README.en.md)。本頁是全組分析結果的中文整理，附報告用的圖表。
 
-## Datasets
+圖表在 `reports/figures/final/`，表格在 `results/final/`，都由 `python scripts/final_report.py` 從已提交的分析結果產生。以下所有結果都是問卷資料裡的**關聯**，不是因果，也不能用來預測任何個人。
 
-| Dataset | File | Records | Variables |
-| --- | --- | --- | --- |
-| Fair / Redbook, 1974 | `data/raw/affairs_women_1974.csv` | 6,366 | 9 |
-| AER / Psychology Today, 1969 | `data/raw/affairs_both_1969.csv` | 601 | 9 |
-| GSS project extract, 1991-2022 | `data/raw/gss_clean_full.csv` | 25,225 | 25 |
-| GSS sex-balanced subset | `data/processed/gss_clean_balanced.csv` | 21,337 | 25 |
+## 重點摘要
 
-Outcome definitions and study populations differ across sources. The GSS files
-are transformed project extracts; the subset is approximately sex-balanced.
+1. **婚姻不快樂是最強、也最一致的因素。** 三份問卷裡，婚姻「不太快樂」的人，外遇比例都是同一份問卷平均的 2.0–2.3 倍。換一批人、只看沒離過婚的人、加上調查權重後都還成立。
+2. **「有小孩就不會出軌」不成立。** GSS 裡有沒有小孩幾乎沒有差別。1969、1974 年的問卷裡，有小孩的人反而較高，主要是因為他們結婚比較久。
+3. **常上教堂或自認虔誠的人外遇較少**（少 17%–29%），但差距比婚姻快樂程度小，在 GSS 裡也逐年縮小。
+4. **結婚越久，外遇比例越高，而且主要集中在婚後頭幾年。** 只比婚姻滿意度相同的人，差距仍在；但結婚年數和年齡高度相關，資料無法分開兩者。
+5. **男性回報外遇比女性多**（GSS 22.5% 對 13.9%）。不過會讓比例升高或降低的條件，男女大多相同，兩性差距也逐年縮小。
+6. **規則探勘找到的 66 條規則中，45 條換一批人後仍穩健成立，只有 3 條不成立。** 規則的 lift 在新樣本上普遍變小，所以報告時應引用驗證組的數字。
+7. **控制其他條件後，主要結論不變。** 多變量邏輯斯迴歸中，婚姻不太快樂（勝算比 3.35）、男性（1.73）、很少上教堂（1.50）仍然顯著；「沒有宗教」和「持家」的差異則不再顯著。用這些條件預測個人，最好的模型 AUC 也只有 0.72。
 
-## Repository structure
+## 研究問題
+
+1. 哪些個人、婚姻、宗教和家庭條件和「曾經外遇」有關？哪些條件組合的外遇比例特別高或特別低？
+2. 男性和女性的模式一樣嗎？
+3. 婚姻能不能分成幾種類型？不同類型的外遇比例有差別嗎？
+4. 找到的規則和提案裡的四個常見說法，換一批人、換一份問卷後還成立嗎？
+5. 同時控制其他條件後，這些關聯還在嗎？用這些條件能預測個人嗎？
+
+## 資料
+
+![三份問卷的外遇比例](reports/figures/final/01_survey_overview.png)
+
+| 問卷 | 對象 | 人數 | 外遇的定義 | 外遇比例 |
+| --- | --- | --- | --- | --- |
+| GSS 1991–2022（專案整理版） | 結過婚的美國成人 | 25,225 | 婚後是否曾和配偶以外的人發生性關係（一生；原始題目未經證實） | 17.6% |
+| 1969 Psychology Today | 自願回覆的已婚男女 | 601 | 過去一年是否有外遇 | 25.0% |
+| 1974 Redbook | 自願回覆的已婚女性 | 6,366 | 花在外遇上的時間大於 0 | 32.2% |
+
+- **GSS 是主要資料。** 條件欄位包括性別、年齡、婚姻與生活快樂程度、宗教與上教堂頻率、小孩數、教育、收入、職業聲望、工作狀態、種族、婚姻狀態、是否曾離婚、對外遇的態度等，但沒有結婚年數。
+- **1969、1974 年的問卷就是 Fair (1978) 用的資料。** 它們有結婚年數，可以檢查 GSS 無法檢查的說法。
+- 三份問卷問法不同，只能在同一份問卷內比較，不能說哪個年代外遇比較多。
+- 變數定義、缺漏和資料品質見 [datasets](docs/datasets.md) 與 [data quality](docs/data_quality.md)。
+
+## 分析流程
 
 ```text
-data/raw/         Survey CSVs
-data/processed/   Fair/AER preprocessing outputs and GSS subset
-data/splits/      Discovery/holdout assignments
-scripts/          Acquisition, dataset validation, and analysis
-tests/            Automated checks
-docs/             Dataset definitions and methods
-rules/            Candidate rules and their format
-results/          Saved analysis outputs
-reports/figures/  Report figures (Fair/AER EDA and the final summary)
-presentation/     Final presentation draft: open-slide deck, PDF/PPTX exports, speaker script
-requirements.txt  Python dependencies
+GSS（25,225 人）
+ ├─ 依「年份 × 性別 × 是否外遇」分層，切成探索組 70%（17,652 人）和驗證組 30%（7,573 人）
+ ├─ 探索組 → C：全體樣本的規則（Apriori、FP-Growth、Subgroup Discovery）→ 47 條
+ │         → E：已婚男性、已婚女性分開的規則、兩性對比、交互作用假設 → 19 條 + 2 個假設
+ ├─ D：每條規則用驗證組、三個年代、只看沒離過婚的人、加權外遇率檢查；另外長一棵決策樹
+ └─ D：目前已婚者的多變量模型（邏輯斯迴歸；四種分類模型用探索組訓練、驗證組評分）
+1969、1974 問卷 → E：婚姻類型分群
+                → D：再檢查一次提案的說法（包括 GSS 沒有的結婚年數）
 ```
 
-## Installation
+**Lift（倍數）** = 符合條件者的外遇比例 ÷ 同一族群所有人的外遇比例。大於 1 表示較高（風險），小於 1 表示較低（保護）。lift 2 就是平均的 2 倍，lift 0.8 就是比平均少 20%。
 
-Use Python 3.10 or newer. From the repository root:
+**為什麼要「換一批人」。** 從十幾萬個條件組合裡挑最強的，一定會挑到一些碰巧很強的組合。C、E 只用探索組找規則，D 再用它們沒看過的驗證組檢查，才知道規則是不是真的。
+
+D 的四項檢查：
+
+| 檢查 | 問題 |
+| --- | --- |
+| 換一批人 | 規則在驗證組成立嗎？在三個年代（1990 年代、2000 年代、2010 年後）也都成立嗎？ |
+| 只看沒離過婚的人 | 外遇算的是一生。離過婚的人婚姻次數多、時間長，外遇也可能導致離婚，所以排除他們再看一次。 |
+| 加權外遇率 | 用 GSS 的調查權重重算，結果會改變嗎？ |
+| 決策樹 | 另一種方法會挑出同樣的條件嗎？（只做比較，不影響判定） |
+
+判定分五級：
+
+- **穩健**：每項檢查都通過。
+- **大致成立**：方向都對，但有檢查不顯著。
+- **有疑慮**：驗證組成立，但有其他檢查方向相反。
+- **不成立**：在驗證組方向就不對。
+- **樣本不足**：驗證組不到 30 人。
+
+另外兩項補充：
+
+- **多重比較校正。** 在驗證組上，對每條規則做單尾精確二項檢定，再用 Benjamini-Hochberg 方法校正全部 73 條規則（`holdout_q`）。q < 0.05 表示校正後仍顯著。
+- **舊問卷對照。** 提案的說法到 1969、1974 年的問卷再檢查一次，並用 Mantel-Haenszel 分層調整，只和結婚年數相同（或婚姻滿意度相同）的人比較。
+
+## 結果
+
+### 1. 單一條件：男性與女性
+
+![每個條件下的外遇比例](reports/figures/final/02_factors_by_sex.png)
+
+- **每個條件、每個類別下，男性都比女性高，但高低的模式大多相同。**
+- **婚姻快樂程度的差距最大。**
+  - 很快樂 10.0%、還算快樂 16.4%、不太快樂 29.9%。
+  - 男性從 13.1% 升到 43.8%，女性從 7.1% 升到 21.2%。
+  - 「還算快樂」也明顯高於「很快樂」，不是只有很不快樂的人才較高。
+- **曾離婚：** 27.3%，從未離婚 10.0%。但外遇可能正是離婚的原因，不能當成外遇的原因。
+- **上教堂頻率：** 幾乎每週去 12.9%、偶爾去 16.9%、幾乎不去 21.9%；沒有宗教 23.5%。
+- **小孩：** 沒有 15.8%、1–2 個 17.5%、3 個以上 18.3%，有小孩並沒有比較低。
+  - 有 3 個以上小孩的男性反而較高（26.3%，沒有小孩的男性 17.8%）。
+  - 女性則差不多（12.9% 對 14.0%）。
+- **年齡：** 29 歲以下最低（12.5%），50–59 歲最高（21.1%）。
+  - 外遇算的是一生，年輕人經過的時間較短。
+  - 60 歲以上的女性降到 11.2%，同齡男性仍有 25.6%。
+- **教育、職業聲望、調查年代：** 差別都很小（約 16%–18%）。
+- **沒畫在圖上的條件：**
+  - 認為外遇「有時錯」或「完全沒錯」的人約 40%，認為「總是錯」的人 12.9%。態度也可能是外遇之後才改變的。
+  - 黑人 23.9%，白人 17.0%。
+  - 持家者 10.3%（大多是女性），失業者 25.9%。
+
+完整表格：[results/final/factors_by_sex.csv](results/final/factors_by_sex.csv)。
+
+### 2. 預期發現：四個常見說法
+
+![預期發現：四個常見說法](reports/figures/final/03_four_claims.png)
+
+提案時，我們先對四個常見說法做了猜測，再用三份問卷檢查。GSS 只取目前已婚者，以便和兩份已婚者問卷對照。
+
+| 常見說法 | 我們的猜測 | 結果 | 依據 |
+| --- | --- | --- | --- |
+| 滿意度低的人容易出軌 | 成立，而且是最強的因素 | **成立**，四個說法中最強 | 婚姻不太快樂的人是平均的 2.30 倍（GSS）、2.00 倍（1969）、2.05 倍（1974） |
+| 結婚越久越容易出軌 | 不一定，可能要看婚姻滿意度 | **大致成立** | 結婚 10 年以上的人是平均的 1.21 倍（1969）、1.34 倍（1974）；只和婚姻滿意度相同的人比，仍是其他人的 1.28 倍（1969，不顯著）、1.48 倍（1974） |
+| 有小孩就不會出軌 | 可能只是結婚年數造成的假象 | **不成立**（猜測正確） | 有小孩的人是平均的 1.05 倍（GSS）、1.15 倍（1969）、1.22 倍（1974）；只和結婚年數相同的人比，差距幾乎消失 |
+| 有信仰的人比較忠誠 | 應該成立 | **成立** | 常上教堂或很虔誠的人是平均的 0.78 倍（GSS）、0.71 倍（1969）、0.83 倍（1974） |
+
+- **婚姻滿意度。**
+  - 在 GSS 只看沒離過婚的人，不太快樂的人是平均的 2.6 倍，差距反而更大，所以不是離婚造成的假象。
+  - 在 1969、1974 年的問卷只和結婚年數相同的人比，不快樂的人仍是其他人的 2.18、1.98 倍。
+- **結婚年數。**
+  - 1974 年從婚後第一年的 4% 升到第 9 年左右的 42%，之後持平。
+  - 1969 年（只問過去一年）從第一年的約 10% 升到 10 年後的 30%。
+  - 每一種滿意度都有這個上升。1974 年很快樂的婚姻從 14% 升到 26%，不太快樂的從 60% 升到 72%。
+  - 但結婚年數和年齡的相關係數高達 0.78（1969）和 0.89（1974），無法分辨是婚姻久了，還是年紀大了。GSS 沒有結婚年數，無法檢查。
+- **小孩。**
+  - 在舊問卷，有小孩的人外遇比例是沒小孩者的 1.81 倍（1969）、1.89 倍（1974）。
+  - 有小孩的人通常結婚比較久。只和結婚年數相同的人比，只剩 1.18、1.16 倍；只和同年齡的人比，仍有 1.46、1.61 倍。
+  - 所以差距主要來自結婚年數，和我們的猜測一致。
+- **宗教。**
+  - 沒有宗教或不虔誠的人較高（1.15–1.24 倍，1969 年不顯著）。
+  - 在 GSS 裡，常上教堂的保護作用逐年變小（三個年代的 lift 依序是 0.67、0.72、0.81）。
+
+細節與其他圖表：[external validation](docs/external_validation.md)（`results/validation/external/` 有結婚年數的圖）。
+
+### 3. 條件組合：外遇比例最高與最低
+
+C 在探索組的 17,652 人中，找出 136,167 個符合最低人數的條件組合。經過 Fisher 檢定、FDR 校正並去掉多餘的條件後，挑出 47 條（27 條風險、20 條保護）。E 把已婚男性和已婚女性分開，挑出 19 條。
+
+下面兩張圖只列 D 判定穩健、而且校正多重比較後在驗證組仍顯著的組合，依保守估計（信賴區間的邊界）排序；條件完全相同的只留一條。
+
+![外遇比例最高的組合](reports/figures/final/05_top_risk_rules.png)
+
+- **外遇比例最高的組合，在驗證組有 32%–46%，是族群平均的 1.8–3.3 倍。** 例如：
+  - 婚姻不太快樂的已婚男性（C01，42.9%）。
+  - 60 歲以上、有 3 個以上小孩、沒有宗教的男性（C09，46.0%）。
+  - 生活不太快樂的黑人男性（C02，43.3%）。
+- **反覆出現的條件：** 男性、不快樂、很少上教堂或沒有宗教、3 個以上小孩、黑人。
+- **注意性別的影響。**
+  - C 的 27 條風險規則中有 19 條包含「男性」。它們是和男女全體比，所以 lift 有一部分只是男女差距本身。
+  - 改成只和男性比，lift 從 1.40–3.35 降為 1.09–2.63。19 條中仍有 17 條至少 1.2 倍，只有 C18、C26 低於 1.2 倍。圖中第二行就是只和同性別比的倍數。
+  - 反過來，5 條含「女性」的保護規則，只和女性比仍是 0.52–0.79 倍。
+  - 完整表格：[results/final/c_rules_within_sex.csv](results/final/c_rules_within_sex.csv)。
+- **種族條件反映的是群體處境**（例如收入、居住地區、婚姻經歷），不是種族本身的影響。見[倫理](#倫理)。
+
+![外遇比例最低的組合](reports/figures/final/06_top_protective_rules.png)
+
+- **外遇比例最低的組合只有 2%–10%。** 例如：
+  - 生活很快樂的已婚持家女性（E-FS03，1.9%）。
+  - 生活很快樂的天主教持家者（C29，1.7%）。
+  - 29 歲以下、沒有小孩的已婚男性（E-MX03，3.5%）。
+  - 29 歲以下、大學畢業、婚姻很快樂的已婚者（C33，2.3%）。
+- **反覆出現的條件：** 很快樂、29 歲以下、常上教堂、持家。年輕的組合比例低，可能只是因為經過的時間還短。
+- **這些組合大多只有 60–212 人，信賴區間很寬。** 涵蓋最多人的是常上教堂的女性（C46，1,576 人，9.6%）。
+
+完整清單見 [rule validation](docs/rule_validation.md)；圖中規則的數字見 [results/final/top_rules.csv](results/final/top_rules.csv)。
+
+### 4. 兩性差異
+
+- **男性比例較高，但條件的作用大多相同。**
+  - E 比較了 44 個單一條件和 4,098 個組合在男女間的差異。校正多重比較後，只有 2 個單一條件不同，組合則沒有一個不同。
+  - 全職工作：女性較高（比例比 1.19），男性反而較低（0.84）。
+  - 「無收入或未回答」：女性較低（0.74），男性沒有差別（1.08）。這個類別把沒有收入和沒回答混在一起，很難解釋。
+- **兩性差距逐年縮小。**
+  - 在 GSS 的三個年代，男性的 lift 依序是 1.34、1.29、1.22。
+  - 在 1969 年的問卷，男女差距不顯著（27.3% 對 22.9%）。
+- **對女性而言，「還算快樂」和「很快樂」的落差，40 歲以下比 50 歲以上大。** E 在探索組看到年輕人的這個落差較大，交給 D 用驗證組檢查：
+  - 已婚女性：40 歲以下 2.75 倍，50 歲以上 1.19 倍，差異顯著（p = 0.008），**成立**。
+  - 已婚男性：40 歲以下 1.89 倍，50 歲以上 1.68 倍，差異不顯著（p = 0.66），探索組的結果**沒有重現**。
+  - 外遇算一生，快樂程度卻是現在的狀況。年長者的外遇可能是很久以前的事，所以年長者的落差較小，也可能只是這個原因。
+- **男女最強的風險條件都是婚姻不太快樂。**
+  - 已婚男性：驗證組 42.9%，2.6 倍（E-MS01，穩健）。
+  - 已婚女性：驗證組 16.4%，1.7 倍（E-FS01，大致成立）。
+
+細節：[rules by sex](docs/rules_by_sex.md)、[interactions](docs/interactions.md)。
+
+### 5. 婚姻類型（分群）
+
+E 用 K-Modes 把 1969、1974 年問卷的已婚者分群，只用年齡、結婚年數、小孩、婚姻滿意度和虔誠度。
+
+- **分出來的其實是人生階段。** 各群主要依年齡、結婚年數和小孩分開，而不是依快樂程度或宗教。
+- **新婚型的外遇比例最低，但這是結婚年數造成的。**
+  - 新婚型約 19%，其他類型 29%–38%。
+  - 只和結婚年數相同的人比，新婚型和其他人幾乎一樣：Mantel-Haenszel 勝算比 0.94、0.95，未調整時是 0.40、0.57。
+- **分群的結構很弱。** 輪廓係數約 0.2；換成潛在類別分析（LCA），得到的分群和 K-Modes 只有中度一致。
+- 所以「婚姻類型」只是方便的描述，穩定的規律是結婚年數。
+
+細節：[clustering](docs/clustering.md)。
+
+### 6. 驗證總覽
+
+![驗證總覽](reports/figures/final/04_validation_summary.png)
+
+| 來源 | 數量 | 穩健 | 大致成立 | 有疑慮 | 不成立 | 校正後仍顯著 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 提案假設 | 7 | 6 | 0 | 0 | 1 | 6 |
+| C 整體規則 | 47 | 36 | 10 | 0 | 1 | 38 |
+| E 男女分開的規則 | 19 | 9 | 8 | 0 | 2 | 8 |
+| 決策樹的葉節點 | 16 | 12 | 1 | 3 | 0 | — |
+
+- **不成立的 4 條：**
+  - 「有小孩」（P4）。
+  - 60 歲以上、大學畢業、低收入（C24）：探索組 1.62 倍，驗證組 0.88 倍。
+  - 低收入、和不同宗教的人結婚的已婚女性（E-FS02）：1.84 倍降為 0.83 倍。
+  - 職業聲望低的已婚黑人女性（E-FX02）：1.85 倍降為 0.87 倍。
+- **多重比較校正和判定一致。**
+  - 51 條穩健規則中，50 條校正後仍顯著。例外是沒有宗教的退休男性（E-MX01，q = 0.057，驗證組只有 39 人）。
+  - 大致成立的 18 條中只有 2 條（C17、C28）校正後顯著；不成立的 4 條都不顯著。
+- **lift 在新樣本上普遍變小。** C 的 47 條中有 34 條、E 的 19 條中有 12 條，驗證組的 lift 比探索組更接近 1。從大量組合中挑最強的本來就會高估，所以應引用驗證組的數字。
+- **重抽樣穩定，不代表換一批人也成立。**
+  - E 在探索組內做了重抽樣（bootstrap）。評為 A 級的 12 條規則中，驗證組有 7 條穩健、3 條大致成立、2 條不成立（E-FS02、E-FX02）。
+  - 重抽樣重複使用同一批人，只能看規則穩不穩定，不能取代驗證組。
+- **決策樹（驗證組 AUC 0.72）。**
+  - 依序用曾離婚、對外遇的態度、性別、婚姻快樂程度分群，沒有用到宗教和小孩。
+  - 最高的葉節點是離過婚、不認為外遇「總是錯」的男性（約 50%）。最低的是從未離婚、婚姻很快樂、認為外遇總是錯的女性（3%）。
+  - 葉節點的比例在驗證組幾乎不變（最大差 3.6 個百分點）。
+  - 3 個葉節點（T09–T11）只因為裡面沒有離過婚的人才看起來較低，所以判定為有疑慮。
+- **加權後**的結果和未加權的幾乎一樣。
+
+細節：[rule validation](docs/rule_validation.md)、[validation report](results/validation/full/report.md)。
+
+### 7. 多變量模型：控制其他條件，以及能不能預測個人
+
+規則和決策樹一次只看一個條件或一個組合。這裡用 GSS 中 14,109 位目前已婚、各條件都有回答的受訪者（外遇比例 13.0%）再做兩件事。
+
+![控制其他條件後的勝算比](reports/figures/final/07_adjusted_odds_ratios.png)
+
+- **控制其他條件後，主要的關聯都還在。** 邏輯斯迴歸同時放入性別、年齡、婚姻與生活快樂程度、上教堂頻率、宗教、小孩數、教育、收入、職業聲望、工作狀態、種族和調查年代：
+  - 婚姻不太快樂：勝算比 3.35（只看這一個條件時是 3.90），仍是最強的條件。
+  - 男性 1.73；60 歲以上 2.05（對照 29 歲以下）；幾乎不去教堂 1.50（對照每週去）。
+  - 有小孩：1–2 個 1.33、3 個以上 1.48（對照沒有小孩）。控制年齡後仍較高，可能反映結婚年數（GSS 沒有這個欄位）。
+  - 黑人 1.31（只看種族時 1.40）。控制收入、教育、宗教等條件後仍在，但這些變數無法涵蓋所有處境差異。
+- **有些差異在控制後就消失了。**
+  - 沒有宗教：1.22 降為 1.05，不再顯著。控制上教堂頻率等條件後，有沒有宗教就沒有差別。
+  - 持家：0.56 升為 0.86，不再顯著。持家者大多是女性，控制性別等條件後差異就不顯著了。
+  - 生活不太快樂：2.37 降為 1.45，有一部分是婚姻快樂程度的影響。
+  - 教育和職業聲望在控制後都沒有差別。
+- 離婚史和對外遇的看法可能是外遇之後的結果，所以沒有放進這個模型。
+
+![用這些條件能預測誰有外遇嗎](reports/figures/final/08_model_comparison.png)
+
+- **能預測個人嗎？不太能。** 四種模型只用探索組訓練、在驗證組評分：
+  - 只用背景與婚姻條件：AUC 0.63–0.66。
+  - 再加上離婚史與對外遇的看法：AUC 0.69–0.72。
+  - 只用婚姻快樂程度：AUC 0.58。
+- **複雜的模型沒有比較好。** 邏輯斯迴歸和隨機森林最好，梯度提升和深度 4 的決策樹反而略低。
+- **預測力主要來自離婚史和對外遇的看法**（打亂後 AUC 下降 0.054、0.048），其次是性別和婚姻快樂程度（0.025、0.022）。最有預測力的兩項，正好都可能是外遇的結果。
+- AUC 約 0.7 表示條件只能粗略排序，無法判斷任何一個人。
+
+細節：[models](docs/models.md)、[model report](results/models/report.md)。
+
+## 跨方法一致的結論
+
+| 條件 | GSS 單一條件 | 1969／1974 | C、E 的規則 | 決策樹 | 多變量模型 | 結論 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 婚姻或生活不快樂 | 婚姻不太快樂 29.9%，很快樂 10.0% | 平均的 2.00、2.05 倍 | C 含「不太快樂」的 8 條規則全部穩健；也是男女各自最強的風險條件 | 有用到 | 婚姻不太快樂 3.35，最強 | **最強、最一致** |
+| 曾離婚 | 27.3%，從未離婚 10.0% | 沒有資料 | E 刻意不用 | 第一個分裂 | 沒放入；預測力最高 | 很強，但可能是外遇的結果 |
+| 對外遇的態度 | 「有時錯」「完全沒錯」約 40%，「總是錯」12.9% | 沒有資料 | E 刻意不用 | 第二重要 | 沒放入；預測力第二 | 很強，但可能是外遇的結果 |
+| 很少上教堂、沒有宗教 | 21.9%、23.5%；每週去 12.9% | 虔誠者 0.71、0.83 倍 | 風險和保護規則都常出現 | 沒用到 | 幾乎不去教堂 1.50；沒有宗教 1.05（不顯著） | 一致，但較弱，且逐年縮小；有關的是上教堂頻率 |
+| 有小孩 | 沒有 15.8%，3 個以上 18.3% | 有小孩的人反而較高，主要因為結婚較久 | 「3 個以上」只出現在風險規則，「沒有小孩」只出現在保護規則 | 沒用到 | 1.33–1.48，控制年齡後仍較高 | **不是保護因素** |
+| 男性 | 22.5%，女性 13.9% | 1969 年差距不顯著 | C 的 27 條風險規則有 19 條含「男性」 | 第三重要 | 1.73 | 男性較高，差距逐年縮小 |
+| 29 歲以下 | 12.5%，各年齡層最低 | 新婚型最低，但那是結婚年數造成的 | 9 條規則全是保護規則 | 幾乎沒用到 | 年紀越大越高（60 歲以上 2.05） | 較低，可能只是時間較短 |
+| 黑人 | 23.9%，白人 17.0% | 沒有資料 | 8 條規則全是風險規則，其中 6 條穩健 | 沒用到 | 1.31 | 有關聯；反映群體處境，不是因果 |
+
+## 限制
+
+1. **資料的年代和對象。** 1969、1974 年是自願回覆的美國雜誌讀者，既不代表當時的美國，也不代表現在的台灣。GSS 是 1991–2022 年的美國資料，結論不能直接套用到其他國家或文化。
+2. **自陳的敏感問題。** 外遇可能被少報，而且少報的程度可能因性別、年代和訪問方式而不同。男女差距有一部分可能只是願不願意承認的差別。
+3. **三份問卷問法不同。** GSS 問一生，1969 年問過去一年，1974 年問花在外遇上的時間。只能比較方向和 lift，不能比較比例高低。
+4. **GSS 的變數來源未經證實。** `had_affair` 應該對應 GSS 的 EVSTRAY 題目，但無法從檔案確認；權重欄位和重新編碼的方式也沒有文件。加權信賴區間只用 Kish 有效樣本數近似，沒有分層和抽樣單位的資訊。
+5. **時間順序不清楚。** 外遇算的是一生，快樂程度、收入、工作卻是現在的狀況，所以「不快樂」也可能是外遇之後的結果。曾離婚和對外遇的態度更可能是結果，E 因此沒有用它們找規則。
+6. **暴露時間。** 年紀越大、結婚越久的人，有越多時間可能外遇。年輕或新婚的組合比例低，可能只是時間短。
+7. **缺漏和粗略的類別。** 婚姻快樂程度只問目前已婚者（41% 空白），配偶是否同宗教有 60% 空白。`income_3` 把「沒有收入」和「沒回答」放在同一類。
+8. **多重比較。** C 從十幾萬個組合、E 從 9,716 個候選中挑規則，難免有碰巧的結果。驗證組和 FDR 校正降低了這個風險，但不能完全排除。交互作用假設在交接前，E 曾看過一次驗證組結果（假設本身沒有改）。
+9. **關聯不是因果，也不能預測個人。** 最好的模型 AUC 也只有 0.72；即使在外遇比例最高的組合裡，多數人也沒有外遇。
+10. **模型的假設。** 邏輯斯迴歸假設各條件的影響在勝算的對數上可以相加，沒有放交互作用，也沒有加權；外遇比例約 13% 時，勝算比會略大於比例的倍數。
+
+## 倫理
+
+- **不替群體貼標籤。** 性別、種族、宗教的差異，反映的是群體所處的社會環境和回答習慣，不是天性。報告時請說「在這份問卷中，某群體回報外遇的比例較高」，不要說「某種人比較會外遇」。
+- **不用於判斷個人。** 這些規則不能用來評估伴侶、員工或任何個人，也不應用於保險、徵信等用途。
+- **隱私。** 三份資料都是公開、去識別化的調查資料。我們沒有串接其他資料，也沒有嘗試辨識任何受訪者。結果只以群體比例呈現，不到 30 人的群體不下結論。
+- **誠實呈現不確定性。** 每個比例都附上信賴區間和人數；人數少的組合不誇大（比例接近 0 不代表沒有人外遇），不成立的規則也照實報告。
+
+## 如何重現
+
+需要 Python 3.10 以上。在專案根目錄建立虛擬環境：
 
 ```text
 python -m venv .venv
 ```
 
-Activate with `.venv\Scripts\Activate.ps1` on Windows PowerShell or
-`source .venv/bin/activate` on macOS/Linux, then install dependencies:
+啟用環境（Windows PowerShell 用 `.venv\Scripts\Activate.ps1`，macOS/Linux 用 `source .venv/bin/activate`）後安裝套件：
 
 ```text
 python -m pip install -r requirements.txt
 ```
 
-## Usage
+接著依序執行：
 
 ```text
-python scripts/validate_datasets.py
-python scripts/validate_datasets.py --details
-python scripts/preprocess_affairs.py
-python scripts/eda_affairs.py
+python scripts/validate_rules.py                       # D：規則驗證與決策樹
+python scripts/interaction_by_sex.py --split holdout   # D：交互作用假設的驗證
+python scripts/external_validation.py                  # D：1969、1974 年問卷對照
+python scripts/model_comparison.py                     # D：多變量模型與預測比較
+python scripts/final_report.py                         # 本頁的圖表與表格
 python -m pytest
 ```
 
-Validation is offline and read-only; `--details` prints per-column JSON diagnostics.
-Exit 1 indicates integrity errors; exit 0 may include descriptive warnings.
-Preprocessing writes separate Fair and AER cleaned, discretized, and outcome-free
-`*_clustering_features.csv` files. Grouped survey codes are treated as categories; see
-[preprocessing schemas and usage](docs/preprocessing.md) for feature selection and
-K-Prototypes limitations.
-Executing `python scripts/get_affairs_data.py` replaces any existing Fair/AER CSVs
-in `data/raw/`. Use committed copies for validation; GSS acquisition code is not included.
+`final_report.py` 只讀已提交的結果，所以上游的規則或驗證結果改變時，要先重跑前面的腳本。選項：`--no-figures` 只輸出表格，`--out`、`--fig-dir` 指定輸出位置。測試會比對重新計算的表格和已提交的檔案。
 
-For existing analyses, run `python scripts/validate_rules.py` (GSS rules and tree)
-or `python scripts/external_validation.py` (older survey comparisons). Both write
-to `results/validation/`; see the analysis documentation below for options.
-Task E: `python scripts/mine_rules_by_sex.py` mines rules for married men and women
-on the discovery split (writes `rules/E_by_sex.csv` and `results/rules_by_sex/`), and
-`python scripts/cluster_marriage_types.py` clusters the 1969 and 1974 surveys into
-marriage types (writes `results/clustering/`). `python scripts/interaction_by_sex.py`
-checks task E's interaction hypotheses (`hypotheses/E_interactions.csv`) on the
-discovery split; task D adds `--split holdout`. Robustness: `python scripts/rule_robustness.py`
-(bootstrap, settings, weights and era for the task E rules) and `python scripts/cluster_checks.py`
-(years-married control and latent class analysis for the clusters). `python scripts/model_comparison.py`
-fits adjusted logistic regressions and compares four classifiers on the holdout split
-(writes `results/models/`). `python scripts/final_report.py`
-draws the report figures (`reports/figures/final/`) and summary tables (`results/final/`) from the
-committed results; rerun it after any upstream result changes.
+## 圖表與檔案索引
 
-## Documentation
+### 報告用圖表（`reports/figures/final/`）
 
-- [Findings in Traditional Chinese (中文分析報告)](README.zh-TW.md)
-- [Dataset sources and variables](docs/datasets.md)
-- [Data quality and balancing](docs/data_quality.md)
-- [Fair and AER preprocessing](docs/preprocessing.md)
-- [Fair and AER exploratory analysis](docs/eda.md)
-- [Fair (1978) literature review](docs/literature_review.md)
-- [Rule validation](docs/rule_validation.md)
-- [External survey comparisons](docs/external_validation.md)
-- [Rules by sex and sex contrast](docs/rules_by_sex.md)
-- [Marriage-type clustering](docs/clustering.md)
-- [Interaction hypotheses for task D](docs/interactions.md)
-- [Robustness of the task E rules](docs/robustness.md)
-- [Multivariable models](docs/models.md)
+| 圖 | 內容 | 建議用在 |
+| --- | --- | --- |
+| `01_survey_overview.png` | 三份問卷的男女外遇比例 | 資料介紹 |
+| `02_factors_by_sex.png` | 9 個條件下的男女外遇比例 | 單一條件、兩性差異 |
+| `03_four_claims.png` | 四個常見說法和資料的結果 | 預期發現 |
+| `04_validation_summary.png` | 各來源規則的驗證判定 | 驗證方法與結果 |
+| `05_top_risk_rules.png` | 驗證後外遇比例最高的組合 | 條件組合 |
+| `06_top_protective_rules.png` | 驗證後外遇比例最低的組合 | 條件組合 |
+| `07_adjusted_odds_ratios.png` | 控制其他條件後的勝算比 | 多變量模型 |
+| `08_model_comparison.png` | 四種模型的預測力與最重要的條件 | 多變量模型 |
+
+其他可用的圖：
+
+- 決策樹：`results/validation/full/decision_tree.png`
+- 每條規則的 lift：`results/validation/full/rule_lifts_C.png`、`rule_lifts_E.png`、`rule_lifts_proposal.png`
+- 結婚年數與小孩：`results/validation/external/years_married.png`、`years_married_by_happiness.png`、`children_by_years.png`
+- 兩性對比與 E 的規則：`results/rules_by_sex/sex_contrast.png`、`selected_rules.png`
+- 婚姻類型：`results/clustering/aer_1969_clusters.png`、`fair_1974_clusters.png`
+- 交互作用（驗證組）：`results/interactions/holdout/interaction.png`
+
+### 表格（`results/final/`）
+
+| 檔案 | 內容 |
+| --- | --- |
+| `survey_overview.csv` | 三份問卷的男女外遇比例（圖 01） |
+| `factors_by_sex.csv` | GSS 每個條件、每個類別的男女外遇比例和信賴區間（圖 02） |
+| `verdict_summary.csv` | 各來源的判定和校正後仍顯著的數量（圖 04） |
+| `c_rules_within_sex.csv` | 含性別條件的 C 規則，改成只和同性別比的 lift |
+| `top_rules.csv` | 圖 05、06 的規則 |
+
+模型的表格在 `results/models/`：`summary.csv`、`odds_ratios.csv`、`model_auc.csv`、`permutation_importance.csv`。
+
+### 簡報與講稿草稿（`presentation/`）
+
+18 頁、約 16 分鐘的簡報草稿（PDF 和可編輯的 PPTX）與講稿，用法和每頁的數字來源見 [presentation/README.md](presentation/README.md)。
+
+### 分工與對應文件
+
+| 分工 | 主題 | 文件與結果 |
+| --- | --- | --- |
+| A | 資料來源、變數定義、資料品質、文獻；1969、1974 年資料的前處理與探索分析 | [datasets](docs/datasets.md)、[data quality](docs/data_quality.md)、[literature review](docs/literature_review.md)、[preprocessing](docs/preprocessing.md)、[EDA](docs/eda.md) |
+| B | 各條件的男女外遇比例、四個常見說法 | 本頁圖 02、03 |
+| C | 全體樣本的風險與保護規則 | `rules/C_overall.csv`、[overall patterns](results/overall_patterns/report.md) |
+| D | 驗證（驗證組、年代、沒離過婚、加權、決策樹、多重比較校正）、1969 和 1974 年問卷對照、多變量模型、本頁彙整、簡報與講稿草稿 | [rule validation](docs/rule_validation.md)、[external validation](docs/external_validation.md)、[models](docs/models.md)、`results/validation/`、`results/models/`、`results/final/`、[presentation](presentation/README.md) |
+| E | 男女分開的規則、兩性對比、交互作用假設、婚姻類型分群與穩健性 | [rules by sex](docs/rules_by_sex.md)、[interactions](docs/interactions.md)、[clustering](docs/clustering.md)、[robustness](docs/robustness.md) |
+| F | 簡報與期末報告 | 本頁 |

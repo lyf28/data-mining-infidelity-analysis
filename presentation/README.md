@@ -1,6 +1,6 @@
 # 期末報告簡報（草稿）
 
-18 頁、約 16 分鐘的簡報和講稿草稿，內容取自 [README.zh-TW.md](../README.zh-TW.md) 和 `results/` 的分析結果，用 [open-slide](https://github.com/open-slide/open-slide) 製作。
+18 頁、約 16 分鐘的簡報和講稿草稿，內容取自 [README.md](../README.md) 和 `results/` 的分析結果，用 [open-slide](https://github.com/open-slide/open-slide) 製作。
 
 ## 直接使用
 
@@ -35,7 +35,7 @@ npm run dev
 
 | 頁 | 內容 | 出處 |
 | --- | --- | --- |
-| 2–3 | 三個數字、研究問題 | README.zh-TW.md 的重點摘要、研究問題 |
+| 2–3 | 三個數字、研究問題 | README.md 的重點摘要、研究問題 |
 | 4 | 三份問卷 | `results/final/survey_overview.csv` |
 | 6 | 單一條件 | 結果第 1 節、`results/final/factors_by_sex.csv` |
 | 7–8 | 四個常見說法、結婚年數 | 結果第 2 節、[external validation](../docs/external_validation.md) |
