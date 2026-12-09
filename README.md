@@ -3,7 +3,8 @@
 Study associations between recorded infidelity outcomes and demographic, marital, religious, and family characteristics.
 The repository contains survey data, integrity checks, and analysis scripts. Results describe associations, not causes.
 The project's findings, report figures, limitations and ethics are summarized in Traditional Chinese in
-[README.zh-TW.md](README.zh-TW.md).
+[README.zh-TW.md](README.zh-TW.md). A draft of the final presentation and its speaker script is in
+[presentation/](presentation/README.md).
 
 ## Datasets
 
@@ -29,6 +30,7 @@ docs/             Dataset definitions and methods
 rules/            Candidate rules and their format
 results/          Saved analysis outputs
 reports/figures/  Report figures (Fair/AER EDA and the final summary)
+presentation/     Final presentation draft: open-slide deck, PDF/PPTX exports, speaker script
 requirements.txt  Python dependencies
 ```
 

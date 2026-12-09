@@ -344,6 +344,10 @@ python -m pytest
 
 模型的表格在 `results/models/`：`summary.csv`、`odds_ratios.csv`、`model_auc.csv`、`permutation_importance.csv`。
 
+### 簡報與講稿草稿（`presentation/`）
+
+18 頁、約 16 分鐘的簡報草稿（PDF 和可編輯的 PPTX）與講稿，用法和每頁的數字來源見 [presentation/README.md](presentation/README.md)。
+
 ### 分工與對應文件
 
 | 分工 | 主題 | 文件與結果 |
@@ -351,6 +355,6 @@ python -m pytest
 | A | 資料來源、變數定義、資料品質、文獻；1969、1974 年資料的前處理與探索分析 | [datasets](docs/datasets.md)、[data quality](docs/data_quality.md)、[literature review](docs/literature_review.md)、[preprocessing](docs/preprocessing.md)、[EDA](docs/eda.md) |
 | B | 各條件的男女外遇比例、四個常見說法 | 本頁圖 02、03 |
 | C | 全體樣本的風險與保護規則 | `rules/C_overall.csv`、[overall patterns](results/overall_patterns/report.md) |
-| D | 驗證（驗證組、年代、沒離過婚、加權、決策樹、多重比較校正）、1969 和 1974 年問卷對照、多變量模型、本頁彙整 | [rule validation](docs/rule_validation.md)、[external validation](docs/external_validation.md)、[models](docs/models.md)、`results/validation/`、`results/models/`、`results/final/` |
+| D | 驗證（驗證組、年代、沒離過婚、加權、決策樹、多重比較校正）、1969 和 1974 年問卷對照、多變量模型、本頁彙整、簡報與講稿草稿 | [rule validation](docs/rule_validation.md)、[external validation](docs/external_validation.md)、[models](docs/models.md)、`results/validation/`、`results/models/`、`results/final/`、[presentation](presentation/README.md) |
 | E | 男女分開的規則、兩性對比、交互作用假設、婚姻類型分群與穩健性 | [rules by sex](docs/rules_by_sex.md)、[interactions](docs/interactions.md)、[clustering](docs/clustering.md)、[robustness](docs/robustness.md) |
 | F | 簡報與期末報告 | 本頁 |
