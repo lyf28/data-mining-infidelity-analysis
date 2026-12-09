@@ -76,7 +76,9 @@ marriage types (writes `results/clustering/`). `python scripts/interaction_by_se
 checks task E's interaction hypotheses (`hypotheses/E_interactions.csv`) on the
 discovery split; task D adds `--split holdout`. Robustness: `python scripts/rule_robustness.py`
 (bootstrap, settings, weights and era for the task E rules) and `python scripts/cluster_checks.py`
-(years-married control and latent class analysis for the clusters). `python scripts/final_report.py`
+(years-married control and latent class analysis for the clusters). `python scripts/model_comparison.py`
+fits adjusted logistic regressions and compares four classifiers on the holdout split
+(writes `results/models/`). `python scripts/final_report.py`
 draws the report figures (`reports/figures/final/`) and summary tables (`results/final/`) from the
 committed results; rerun it after any upstream result changes.
 
@@ -94,3 +96,4 @@ committed results; rerun it after any upstream result changes.
 - [Marriage-type clustering](docs/clustering.md)
 - [Interaction hypotheses for task D](docs/interactions.md)
 - [Robustness of the task E rules](docs/robustness.md)
+- [Multivariable models](docs/models.md)
