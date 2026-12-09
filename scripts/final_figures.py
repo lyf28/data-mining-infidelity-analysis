@@ -1,0 +1,350 @@
+"""Slide figures for the final report, labelled in Traditional Chinese. Called by final_report.py."""
+
+from __future__ import annotations
+
+import math
+
+import matplotlib
+
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt  # noqa: E402
+import pandas as pd  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
+from matplotlib.patches import Patch  # noqa: E402
+from matplotlib.ticker import FuncFormatter, MultipleLocator, NullLocator  # noqa: E402
+
+import external_figures as ef  # noqa: E402
+import validation_figures as vf  # noqa: E402
+
+MIN_N = 30
+PCT = FuncFormatter(lambda value, _: f"{value:.0%}")
+# Categorical slots 1-2 of the reference palette (validated for colour-vision deficiency).
+SEX_STYLE = {"男": ("#257de0", "o", "男性"), "女": ("#f47230", "s", "女性")}
+# Verdicts on the diverging blue <-> red pair: blue holds, grey midpoint, red fails.
+VERDICT_COLORS = {
+    "robust": "#1757ac", "supported": "#84b9f3", "mixed": "#c2c2c2",
+    "not replicated": "#d33b3c", "insufficient": "#efefef",
+}
+DARK_FILLS = {"robust", "not replicated"}
+RISK_COLOR, PROTECTIVE_COLOR = "#d33b3c", "#1757ac"
+PANEL_TITLES = {"marriage_happiness": "婚姻快樂程度（只問目前已婚者）", "ever_divorced": "是否曾離婚"}
+SURVEY_GROUPS = [
+    ("GSS 1991-2022", "GSS 1991–2022\n結過婚的美國成人"),
+    ("1969 Psychology Today", "1969 年 Psychology Today\n已婚男女"),
+    ("1974 Redbook", "1974 年 Redbook\n已婚女性"),
+]
+# The proposal's four hypotheses, in its order: claim ID, saying, our guess, verdict.
+CLAIMS = [
+    ("P2", "「滿意度低的人容易出軌」", "猜測：應該成立，而且是最強的影響因素", "成立"),
+    ("Y1", "「結婚越久越容易出軌」", "猜測：不一定，可能要看婚姻滿意度", "大致成立"),
+    ("P4", "「有小孩就不會出軌」", "猜測：可能只是結婚年數造成的假象", "不成立"),
+    ("P5", "「有信仰的人比較忠誠」", "猜測：應該成立", "成立"),
+]
+
+
+def _title(fig, height: float, title: str, subtitle: str) -> None:
+    fig.text(0.012, 1 - 0.22 / height, title, fontsize=15, weight="bold", ha="left", va="top",
+             color=vf.INK)
+    fig.text(0.012, 1 - 0.62 / height, subtitle, fontsize=9.5, color=vf.INK_2, ha="left", va="top",
+             linespacing=1.5)
+
+
+def _note(fig, height: float, text: str) -> None:
+    fig.text(0.012, 0.15 / height, text, fontsize=8.5, color=vf.INK_2, ha="left", va="bottom",
+             linespacing=1.5)
+
+
+def _style(ax, grid: str = "x") -> None:
+    ax.grid(axis=grid, color=vf.GRID, lw=0.8, zorder=0)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(vf.AXIS)
+    ax.tick_params(axis="x", colors=vf.INK_2, labelsize=9.5, color=vf.AXIS)
+    ax.tick_params(axis="y", length=0, labelcolor=vf.INK)
+
+
+def _save(fig, path) -> None:
+    fig.savefig(path, facecolor=vf.SURFACE)
+    plt.close(fig)
+
+
+def plot_survey_overview(table: pd.DataFrame, path) -> None:
+    """Affair rate by survey and sex; the definitions differ, so compare within a survey only."""
+    vf.use_cjk_font()
+    height = 6.4
+    fig, ax = plt.subplots(figsize=(11, height), dpi=200)
+    fig.subplots_adjust(left=0.08, right=0.98, top=1 - 1.75 / height, bottom=1.35 / height)
+    width = 0.34
+    for i, (key, _) in enumerate(SURVEY_GROUPS):
+        part = table[(table["survey"] == key) & (table["sex"] != "全部")]
+        for row in part.itertuples():
+            x = i if len(part) == 1 else i + (-1 if row.sex == "男" else 1) * (width / 2 + 0.015)
+            ax.bar(x, row.rate, width=width, color=SEX_STYLE[row.sex][0], zorder=2)
+            ax.plot([x, x], [row.rate_low, row.rate_high], color=vf.INK_2, lw=1.2, zorder=3)
+            ax.text(x, row.rate_high + 0.015, f"{row.rate:.1%}\n{row.n:,} 人", ha="center", va="bottom",
+                    fontsize=9.5, color=vf.INK, linespacing=1.3)
+    ax.set_xticks(range(len(SURVEY_GROUPS)), [label for _, label in SURVEY_GROUPS], fontsize=10)
+    ax.set_ylim(0, 0.45)
+    ax.yaxis.set_major_formatter(PCT)
+    ax.set_ylabel("有外遇的比例", fontsize=10, color=vf.INK_2)
+    _style(ax, grid="y")
+    ax.tick_params(axis="x", length=0, colors=vf.INK)
+    ax.tick_params(axis="y", colors=vf.INK_2)
+    handles = [Patch(color=color, label=label) for color, _, label in SEX_STYLE.values()]
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.008, 1 - 1.0 / height), ncol=2,
+               frameon=False, fontsize=10, handlelength=1.2, columnspacing=1.6)
+    _title(fig, height, "三份問卷的外遇比例", "長條 = 有外遇的比例；黑線 = 95% 信賴區間")
+    _note(fig, height,
+          "三份問卷問法不同：GSS 的變數應是「婚後是否曾和配偶以外的人發生性關係」（一生；原始題目未經證實），"
+          "1969 年問過去一年，1974 年問花在外遇上的時間。\n所以只能在同一份問卷內比較，"
+          "不能說哪個年代或哪份問卷的外遇比較多。")
+    _save(fig, path)
+
+
+def plot_factors_by_sex(table: pd.DataFrame, columns: list[str], path) -> None:
+    """Small multiples: affair rate per category, men and women, one panel per condition."""
+    vf.use_cjk_font()
+    categories = {c: table.loc[(table["column"] == c) & (table["sex"] == "全部"), "category"].tolist()
+                  for c in columns}
+    shown = table[table["column"].isin(columns) & table["sex"].isin(list(SEX_STYLE))]
+    xmax = math.ceil(shown["rate_high"].max() * 10) / 10
+    rows = [max(len(categories[c]) for c in columns[r:r + 3]) for r in range(0, len(columns), 3)]
+    top_in, bottom_in, row_in, gap_in = 1.85, 0.75, 0.42, 0.95
+    height = top_in + bottom_in + sum(row_in * k for k in rows) + gap_in * (len(rows) - 1)
+    fig = plt.figure(figsize=(14, height), dpi=200)
+    grid = fig.add_gridspec(len(rows), 3, height_ratios=rows, left=0.1, right=0.985,
+                            top=1 - top_in / height, bottom=bottom_in / height,
+                            hspace=gap_in / (row_in * sum(rows) / len(rows)), wspace=0.62)
+    for index, column in enumerate(columns):
+        ax = fig.add_subplot(grid[index // 3, index % 3])
+        cats = categories[column]
+        for y, category in enumerate(cats):
+            for sex, dy in (("男", -0.16), ("女", 0.16)):
+                row = shown[(shown["column"] == column) & (shown["category"] == category)
+                            & (shown["sex"] == sex)].iloc[0]
+                color, marker, _ = SEX_STYLE[sex]
+                ax.plot([row["rate_low"], row["rate_high"]], [y + dy] * 2, color=color, lw=1.5,
+                        solid_capstyle="round", zorder=2)
+                hollow = row["n"] < MIN_N
+                ax.plot(row["rate"], y + dy, marker=marker, ms=6.5, color=color, zorder=3,
+                        mfc=vf.SURFACE if hollow else color, mec=color if hollow else vf.SURFACE,
+                        mew=1.5 if hollow else 1.0)
+        ax.set_yticks(range(len(cats)), cats, fontsize=9.5)
+        ax.set_ylim(len(cats) - 0.5, -0.5)
+        ax.set_xlim(0, xmax)
+        ax.xaxis.set_major_formatter(PCT)
+        ax.xaxis.set_minor_locator(NullLocator())
+        ax.set_title(PANEL_TITLES.get(column, vf.COLUMN_ZH.get(column, column)), loc="left",
+                     fontsize=11, weight="bold", color=vf.INK, pad=7)
+        _style(ax)
+    handles = [Line2D([], [], marker=m, color=c, ls="none", ms=7, mec=vf.SURFACE, label=label)
+               for c, m, label in SEX_STYLE.values()]
+    if (shown["n"] < MIN_N).any():
+        handles.append(Line2D([], [], marker="o", color=vf.INK_2, mfc=vf.SURFACE, ls="none", ms=7,
+                              label="空心 = 不到 30 人"))
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.008, 1 - 1.05 / height), ncol=3,
+               frameon=False, fontsize=10, handletextpad=0.3, columnspacing=1.6)
+    # Every respondent has a survey era, so the era rows give the totals per sex.
+    totals = table[(table["column"] == "era")].groupby("sex")[["n", "affairs"]].sum()
+    rate = totals["affairs"] / totals["n"]
+    answered = int(shown.loc[shown["column"] == "marriage_happiness", "n"].sum())
+    _title(fig, height, "每個條件下的外遇比例：男性與女性（GSS 1991–2022）",
+           "點 = 有外遇的比例，線 = 95% 信賴區間。每個條件下男性都比女性高，"
+           "但高低的模式大多相同（例如婚姻越不快樂，兩性都越高）。")
+    _note(fig, height, f"樣本：{int(totals.loc['全部', 'n']):,} 位結過婚的受訪者（男性 {rate['男']:.1%}、"
+          f"女性 {rate['女']:.1%} 有外遇）。婚姻快樂程度只問目前已婚者（{answered:,} 人回答）；"
+          "空白（沒回答）不列入。")
+    _save(fig, path)
+
+
+def _span(values, fmt) -> str:
+    low, high = fmt(min(values)), fmt(max(values))
+    return low if low == high else f"{low}–{high}"
+
+
+def claim_explanations(claims: pd.DataFrame, adjusted: pd.DataFrame) -> dict[str, str]:
+    """One-line evidence per claim, computed from the committed check results."""
+    by_id = claims.set_index("claim_id")
+    lifts = {cid: [by_id.loc[cid, f"{p}_lift"] for p in ("gss", "y1969", "y1974")
+                   if pd.notna(by_id.loc[cid, f"{p}_lift"])] for cid in by_id.index}
+
+    def adjusted_ratio(comparison, adjusted_for):
+        rows = adjusted[(adjusted["comparison"] == comparison) & (adjusted["adjusted_for"] == adjusted_for)]
+        return rows["risk_ratio"].tolist()
+
+    times = lambda v: f"{v:.1f}"  # noqa: E731
+    return {
+        "P2": f"三份資料都是平均的 {_span(lifts['P2'], times)} 倍，是四個說法裡最強的",
+        "Y1": (f"舊問卷都較高；只比滿意度相同的人，仍高 {_span(adjusted_ratio('married_10_years', 'marriage rating'), times)} 倍。"
+               "\n但和年齡分不開，GSS 也沒有婚齡資料"),
+        "P4": (f"有小孩的人沒有比較少，舊問卷反而較高；\n只比結婚年數相同的人，只高 "
+               f"{_span(adjusted_ratio('children', 'years married'), times)} 倍（猜測正確）"),
+        "P5": f"常上教堂或很虔誠的人，外遇比例少 {_span([1 - v for v in lifts['P5']], lambda v: f'{v:.0%}')}",
+    }
+
+
+def plot_four_claims(claims: pd.DataFrame, adjusted: pd.DataFrame, path) -> None:
+    """The proposal's four hypotheses: our guess, the lift in each survey, and the verdict."""
+    vf.use_cjk_font()
+    explain = claim_explanations(claims, adjusted)
+    by_id = claims.set_index("claim_id")
+    height = 7.4
+    fig, ax = plt.subplots(figsize=(15, height), dpi=200)
+    fig.subplots_adjust(left=0.29, right=0.58, top=1 - 2.0 / height, bottom=1.0 / height)
+    keys = [("gss", "gss", -0.22), ("1969", "y1969", 0.0), ("1974", "y1974", 0.22)]
+    bounds = []
+    for y, (cid, saying, guess, verdict) in enumerate(CLAIMS):
+        for key, prefix, dy in keys:
+            color, marker, _ = ef.SURVEY_STYLE[key]
+            lift = by_id.loc[cid, f"{prefix}_lift"]
+            if pd.isna(lift):
+                note = ef.MISSING_NOTES.get((cid, key), "沒有資料")
+                ax.text(1.0, y + dy, f"  {note}", ha="left", va="center", fontsize=8.5, color=vf.INK_2)
+                continue
+            low, high = by_id.loc[cid, f"{prefix}_lift_low"], by_id.loc[cid, f"{prefix}_lift_high"]
+            bounds += [low, high]
+            ax.plot([low, high], [y + dy] * 2, color=color, lw=1.6, solid_capstyle="round", zorder=2)
+            ax.plot(lift, y + dy, marker=marker, ms=7.5, color=color, mec=vf.SURFACE, mew=1.2, zorder=3)
+        if y:
+            ax.axhline(y - 0.5, color=vf.GRID, lw=0.8, zorder=1)
+        ax.text(-0.04, y - 0.12, saying, transform=ax.get_yaxis_transform(), ha="right", va="center",
+                fontsize=12, weight="bold", color=vf.INK)
+        ax.text(-0.04, y + 0.2, guess, transform=ax.get_yaxis_transform(), ha="right", va="center",
+                fontsize=9.5, color=vf.INK_2)
+        ax.text(1.04, y - 0.16, verdict, transform=ax.get_yaxis_transform(), ha="left", va="center",
+                fontsize=12.5, weight="bold", color=vf.INK)
+        ax.text(1.04, y + 0.16, explain[cid], transform=ax.get_yaxis_transform(), ha="left", va="center",
+                fontsize=9.5, color=vf.INK_2, linespacing=1.4)
+    low, high = min(min(bounds), 0.8) / 1.1, max(max(bounds), 1.25) * 1.1
+    ax.axvline(1, color=vf.AXIS, lw=1.2, zorder=1)
+    ax.set_xscale("log")
+    ax.set_xlim(low, high)
+    ticks = vf.lift_ticks(low, high)
+    ax.set_xticks(ticks, [f"{t:g}" for t in ticks])
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.set_yticks([])
+    ax.set_ylim(len(CLAIMS) - 0.5, -0.5)
+    _style(ax)
+    ax.set_xlabel("Lift = 該組外遇比例 ÷ 同一份問卷的整體外遇比例（對數刻度）", fontsize=9.5, color=vf.INK_2)
+    ax.text(1, -0.5, "← 外遇較少  ", ha="right", va="bottom", fontsize=9.5, color=vf.INK_2)
+    ax.text(1, -0.5, "  外遇較多 →", ha="left", va="bottom", fontsize=9.5, color=vf.INK_2)
+    for x, label, ha in ((-0.04, "常見說法與我們的猜測", "right"), (1.04, "資料的結果", "left")):
+        ax.text(x, -0.62, label, transform=ax.get_yaxis_transform(), ha=ha, va="bottom", fontsize=9.5,
+                color=vf.INK_2)
+    handles = [Line2D([], [], marker=m, color=c, ls="none", ms=7.5, mec=vf.SURFACE, label=label)
+               for c, m, label in ef.SURVEY_STYLE.values()]
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.008, 1 - 1.05 / height), ncol=3,
+               frameon=False, fontsize=10, handletextpad=0.3, columnspacing=1.6)
+    _title(fig, height, "預期發現：四個常見說法，資料怎麼說？",
+           "點 = lift，線 = 95% 信賴區間。GSS 只算目前已婚者，和兩份已婚者問卷對照；"
+           "信仰在 GSS 用「幾乎每週上教堂」，舊問卷用自評虔誠度。")
+    _note(fig, height, "「只比相同的人」= Mantel-Haenszel 分層調整（同一組結婚年數或同一個滿意度分數內比較）。"
+          "1974 年問卷只有女性；結婚年數只有兩份舊問卷有。")
+    _save(fig, path)
+
+
+def plot_verdict_summary(table: pd.DataFrame, path) -> None:
+    """Share of rules per verdict, one bar per rule source."""
+    vf.use_cjk_font()
+    present = [v for v in VERDICT_COLORS if table[v].sum()]
+    height = 4.9
+    fig, ax = plt.subplots(figsize=(12.5, height), dpi=200)
+    fig.subplots_adjust(left=0.2, right=0.83, top=1 - 1.75 / height, bottom=0.85 / height)
+    for y, (_, row) in enumerate(table.iterrows()):
+        left = 0.0
+        for verdict in present:
+            count = int(row[verdict])
+            if not count:
+                continue
+            share = count / row["rules"]
+            ax.barh(y, share, left=left, height=0.56, color=VERDICT_COLORS[verdict], edgecolor=vf.SURFACE,
+                    linewidth=2, zorder=2)
+            if share >= 0.02:
+                ax.text(left + share / 2, y, f"{count}", ha="center", va="center",
+                        fontsize=10 if share >= 0.045 else 8.5,
+                        color=vf.SURFACE if verdict in DARK_FILLS else vf.INK, weight="bold")
+            left += share
+        kept = row["holdout_q_below_005"]
+        fdr = "—" if pd.isna(kept) else f"{int(kept)} / {int(row['rules'])}"
+        ax.text(1.03, y, fdr, transform=ax.get_yaxis_transform(), ha="left", va="center", fontsize=10,
+                color=vf.INK)
+    unit = {"tree": "個"}
+    ax.set_yticks(range(len(table)),
+                  [f"{r.label}\n（{r.rules} {unit.get(r.source, '條')}）" for r in table.itertuples()],
+                  fontsize=10.5)
+    ax.set_ylim(len(table) - 0.5, -0.5)
+    ax.set_xlim(0, 1)
+    ax.xaxis.set_major_formatter(PCT)
+    _style(ax)
+    ax.text(1.03, -0.5, "校正多重比較後\n驗證組仍顯著", transform=ax.get_yaxis_transform(), ha="left",
+            va="bottom", fontsize=9, color=vf.INK_2, linespacing=1.3)
+    handles = [Patch(color=VERDICT_COLORS[v], label=vf.VERDICT_ZH[v]) for v in present]
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.008, 1 - 1.0 / height),
+               ncol=len(handles), frameon=False, fontsize=10, handlelength=1.2, columnspacing=1.6)
+    _title(fig, height, "換一批人檢查後，還站得住的規則有多少？",
+           "穩健 = 每項檢查都通過；大致成立 = 方向都對，但有檢查不顯著；"
+           "有疑慮 = 有檢查方向相反；不成立 = 換一批人後方向就不對")
+    _note(fig, height, "檢查：驗證組（換一批人）、三個年代、只看沒離過婚的人、加權外遇率。"
+          "右欄：Benjamini-Hochberg 校正後 q < 0.05 的規則數（決策樹的葉節點不算在內）。")
+    _save(fig, path)
+
+
+def _versus_average(lift: float, risk: bool, short: bool = False) -> str:
+    if risk:
+        return f"{lift:.1f} 倍" if short else f"是族群平均的 {lift:.1f} 倍"
+    return f"少 {1 - lift:.0%}" if short else f"比族群平均少 {1 - lift:.0%}"
+
+
+def plot_top_rules(table: pd.DataFrame, direction: str, path) -> None:
+    """Replicated combinations with the highest (or lowest) affair rate in the holdout."""
+    vf.use_cjk_font()
+    rows = table.sort_values("rank").reset_index(drop=True).fillna({"population": ""})
+    risk = direction == "risk"
+    color = RISK_COLOR if risk else PROTECTIVE_COLOR
+    count = len(rows)
+    top_in, row_in, bottom_in = 1.75, 0.78, 1.05
+    height = top_in + row_in * count + bottom_in
+    fig, ax = plt.subplots(figsize=(13, height), dpi=200)
+    fig.subplots_adjust(left=0.38, right=0.74, top=1 - top_in / height, bottom=bottom_in / height)
+    for y, row in rows.iterrows():
+        ax.plot([row["holdout_rate_low"], row["holdout_rate_high"]], [y, y], color=color, lw=1.8,
+                solid_capstyle="round", zorder=2)
+        ax.plot(row["holdout_base_rate"], y, marker="|", ms=17, mew=2, color=vf.ALL_DATA, zorder=2)
+        ax.plot(row["holdout_rate"], y, "o", ms=8.5, color=color, mec=vf.SURFACE, mew=1.2, zorder=3)
+        text = f"{row['holdout_rate']:.1%}，{_versus_average(row['holdout_lift'], risk)}"
+        if pd.notna(row.get("same_sex_lift")):
+            text += f"\n只跟同性別比：{_versus_average(row['same_sex_lift'], risk, short=True)}"
+        ax.text(1.03, y, text, transform=ax.get_yaxis_transform(), ha="left", va="center", fontsize=10,
+                color=vf.INK, linespacing=1.4)
+        if y:
+            ax.axhline(y - 0.5, color=vf.GRID, lw=0.8, zorder=1)
+    ax.set_yticks(range(count), [vf.rule_label(r["rule_id"], r["antecedent"], r["population"])
+                                 for _, r in rows.iterrows()], fontsize=10)
+    ax.set_ylim(count - 0.5, -0.5)
+    xmax = max(rows["holdout_rate_high"].max(), rows["holdout_base_rate"].max())
+    step = 0.05 if xmax <= 0.3 else 0.1
+    ax.set_xlim(0, (math.floor(xmax / step) + 1) * step)
+    ax.xaxis.set_major_locator(MultipleLocator(step))
+    ax.xaxis.set_major_formatter(PCT)
+    ax.xaxis.set_minor_locator(NullLocator())
+    _style(ax)
+    ax.set_xlabel("驗證組（換一批人）的外遇比例", fontsize=10, color=vf.INK_2)
+    handles = [Line2D([], [], marker="o", color=color, ls="none", ms=8, mec=vf.SURFACE,
+                      label="驗證組外遇比例（線 = 95% 信賴區間）"),
+               Line2D([], [], marker="|", color=vf.ALL_DATA, ls="none", ms=14, mew=2,
+                      label="同一族群的平均")]
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.008, 1 - 1.0 / height), ncol=2,
+               frameon=False, fontsize=10, handletextpad=0.4, columnspacing=1.8)
+    if risk:
+        title = "換一批人後依然成立：外遇比例最高的條件組合"
+        note = ("只列 Task C、E 找到、D 判定穩健且校正多重比較後仍顯著的組合，依保守估計（信賴區間下限）排序；"
+                "條件完全相同的只留一條。\n含「性別：男」的組合是跟男女全體比，第二行是只跟男性比的倍數。"
+                "種族等條件反映的是群體處境的差異，關聯不代表因果。")
+    else:
+        title = "換一批人後依然成立：外遇比例最低的條件組合"
+        note = ("只列 Task C、E 找到、D 判定穩健且校正多重比較後仍顯著的組合，依保守估計（信賴區間上限）排序；"
+                "條件完全相同的只留一條。\n人數少的組合信賴區間很寬，比例接近 0 不代表沒有人外遇。")
+    _title(fig, height, title, "依驗證組（holdout）的結果；「僅限」= 這條規則只在該族群內比較")
+    _note(fig, height, note)
+    _save(fig, path)
