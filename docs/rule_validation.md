@@ -45,6 +45,8 @@ The verdict combines checks 1-3. The tree comparison is informational.
 | not replicated | The holdout rate is on the wrong side or equal. |
 | insufficient | Fewer than 30 covered respondents in the holdout. |
 
+The verdict does not account for the number of rules checked. As a separate guard, `rule_checks.csv` reports `holdout_p`, a one-sided exact binomial test of the covered respondents' holdout rate against the group's holdout rate in the claimed direction, and `holdout_q`, its Benjamini-Hochberg adjustment over all rules in the run (false discovery rate 0.05, `FDR_Q`). Tree leaves get `holdout_p` only, because they are not claims handed over for testing. Like the Wilson intervals, the test treats the group's rate as known.
+
 ## Run it
 
 Python 3.10 or newer, from the repository root:
@@ -63,7 +65,7 @@ Activate the environment first (`.venv\Scripts\Activate.ps1` on Windows PowerShe
 | File | Content |
 | --- | --- |
 | `report.md` | Base rates, one row per rule with every check, the tree and its leaves. |
-| `rule_checks.csv` | All numbers per rule (rates, intervals, lifts, statuses, verdict). |
+| `rule_checks.csv` | All numbers per rule (rates, intervals, lifts, statuses, holdout p and q, verdict). |
 | `tree_leaf_checks.csv` | The same for each tree leaf. |
 | `tree.txt` | The fitted tree as text. |
 | `decision_tree.png`, `rule_lifts_<source>.png` | Slide-ready figures with Traditional Chinese labels; one lift figure per rule source (`rule_lifts_C.png`, `rule_lifts_E.png`, `rule_lifts_proposal.png`). |
@@ -115,7 +117,7 @@ Task C mined these on the discovery split only, so the holdout is an independent
 - `C36` (aged 30-39, weekly attendance, spouse less educated; married) nearly vanishes in the holdout (lift 0.28 in discovery, 0.92 in the holdout), although it still counts as supported.
 - **Not replicated (1):** `C24` (60 or older, college education, low income; risk), lift 1.62 in discovery and 0.88 in the holdout.
 - 34 of the 47 holdout lifts are closer to 1 than the discovery lifts in task C's notes. The most extreme protective rules shrink most (`C28` 0.06 to 0.37, `C30` 0.09 to 0.34) but stay protective, so quote the holdout figures.
-- 19 of the 27 risk rules require `sex=男`, and 5 of the 20 protective rules require `sex=女`. They are measured against both sexes together, so part of their lift is the sex gap itself (being a man alone has lift 1.28, P1). Task E's rules, mined within each sex, do not have this overlap.
+- 19 of the 27 risk rules require `sex=男`, and 5 of the 20 protective rules require `sex=女`. They are measured against both sexes together, so part of their lift is the sex gap itself (being a man alone has lift 1.28, P1). Measured against men only, the 19 holdout lifts fall from 1.40-3.35 to 1.09-2.63, and 17 stay at 1.2 or above (`C18` 1.09, `C26` 1.17). The 5 protective rules stay at 0.52-0.79 against women only ([results/final/c_rules_within_sex.csv](../results/final/c_rules_within_sex.csv)). Task E's rules, mined within each sex, do not have this overlap.
 
 **Task E: rules for married men and women**
 
@@ -156,12 +158,18 @@ Rate ratio of "pretty happy" (`還算快樂`) to "very happy" (`很快樂`) marr
 - Highest-rate leaf: divorced men who do not call affairs "always wrong", 50% in discovery and 50% in holdout. Lowest: never-divorced women in very happy marriages who call affairs "always wrong", 3% in both.
 - Leaf rates replicate closely in the holdout (largest gap 3.6 percentage points). Twelve of 16 leaves are robust. Three leaves (T09-T11) look protective against the overall 17.6% but are above the never-divorced average of 10%: they look safe only because they contain no divorced people.
 
+**Multiple testing**
+
+- After the Benjamini-Hochberg adjustment over all 73 rules, 52 have q < 0.05 in the holdout: 50 of the 51 robust rules, 2 of the 18 supported ones (`C17`, `C28`) and none of the 4 not replicated. The verdicts and the adjustment agree.
+- The one robust rule above 0.05 is `E-MX01` (retired men with no religion, q = 0.057), which has only 39 holdout respondents.
+- A summary of all results in Traditional Chinese, with the report figures, is in [README.md](../README.md).
+
 ## Interpreting the results
 
 - The outcome is lifetime and self-reported. All results are associations within this survey, not causes, and not predictions about any individual.
 - Divorce history and attitude toward affairs may be consequences of an affair rather than conditions before it. Report rules built on them as correlates, and prefer the never-divorced result when a rule involves them.
 - `marriage_happiness` is recorded only for currently married respondents. Rules using it compare married respondents with everyone else, including divorced respondents; the never-divorced check is the fairer comparison.
-- Checking many rules produces some passes by chance. The holdout protects against this only for rules mined on the discovery split. Rules mined on all rows get an optimistic holdout check.
+- Checking many rules produces some passes by chance. The holdout protects against this only for rules mined on the discovery split. Rules mined on all rows get an optimistic holdout check. `holdout_q` adjusts the holdout tests for the number of rules checked. The much larger searches of tasks C and E used only the discovery split, so they need no further correction here.
 - The 30-respondent minimum and the Wilson intervals ignore uncertainty in the comparison rate. The weighted intervals approximate the design effect with Kish's formula; strata and sampling units are not available.
 - The tree is capped at depth 4 so it fits on a slide; cross-validation prefers depth 5, which gains about 0.007 AUC (see the report).
 - The weight column's original GSS variable and the extract's recodes are undocumented (see task A's dataset documentation). The weighted results stay close to the unweighted ones.
