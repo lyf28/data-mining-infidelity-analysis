@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
-from matplotlib.ticker import FuncFormatter, MultipleLocator, NullLocator  # noqa: E402
+from matplotlib.ticker import FixedLocator, FuncFormatter, MultipleLocator, NullLocator  # noqa: E402
 
 import external_figures as ef  # noqa: E402
 import validation_figures as vf  # noqa: E402
@@ -21,12 +21,6 @@ MIN_N = 30
 PCT = FuncFormatter(lambda value, _: f"{value:.0%}")
 # Categorical slots 1-2 of the reference palette (validated for colour-vision deficiency).
 SEX_STYLE = {"男": ("#257de0", "o", "男性"), "女": ("#f47230", "s", "女性")}
-# Verdicts on the diverging blue <-> red pair: blue holds, grey midpoint, red fails.
-VERDICT_COLORS = {
-    "robust": "#1757ac", "supported": "#84b9f3", "mixed": "#c2c2c2",
-    "not replicated": "#d33b3c", "insufficient": "#efefef",
-}
-DARK_FILLS = {"robust", "not replicated"}
 RISK_COLOR, PROTECTIVE_COLOR = "#d33b3c", "#1757ac"
 PANEL_TITLES = {"marriage_happiness": "婚姻快樂程度（只問目前已婚者）", "ever_divorced": "是否曾離婚"}
 SURVEY_GROUPS = [
@@ -244,49 +238,77 @@ def plot_four_claims(claims: pd.DataFrame, adjusted: pd.DataFrame, path) -> None
     _save(fig, path)
 
 
-def plot_verdict_summary(table: pd.DataFrame, path) -> None:
-    """Share of rules per verdict, one bar per rule source."""
+SOURCE_MARKERS = {"C": ("o", "C：全體樣本的規則"), "E": ("s", "E：已婚男性、已婚女性分開的規則")}
+# Rules annotated on the shrinkage figure, with the label offset in points.
+SHRINK_LABELS = {"C24": (-24, -14), "E-FS02": (14, -14), "E-FX02": (14, 12), "C28": (10, 16),
+                 "C36": (-16, 14), "C01": (-16, 8)}
+
+
+def plot_lift_shrinkage(metrics: pd.DataFrame, path) -> None:
+    """Discovery lift against holdout lift for every mined rule (log axes).
+
+    Points on the diagonal replicate in full; points between the diagonal and the line at 1
+    shrank towards "no difference"; points across the line at 1 reversed.
+    """
     vf.use_cjk_font()
-    present = [v for v in VERDICT_COLORS if table[v].sum()]
-    height = 4.9
-    fig, ax = plt.subplots(figsize=(12.5, height), dpi=200)
-    fig.subplots_adjust(left=0.2, right=0.83, top=1 - 1.75 / height, bottom=0.85 / height)
-    for y, (_, row) in enumerate(table.iterrows()):
-        left = 0.0
-        for verdict in present:
-            count = int(row[verdict])
-            if not count:
-                continue
-            share = count / row["rules"]
-            ax.barh(y, share, left=left, height=0.56, color=VERDICT_COLORS[verdict], edgecolor=vf.SURFACE,
-                    linewidth=2, zorder=2)
-            if share >= 0.02:
-                ax.text(left + share / 2, y, f"{count}", ha="center", va="center",
-                        fontsize=10 if share >= 0.045 else 8.5,
-                        color=vf.SURFACE if verdict in DARK_FILLS else vf.INK, weight="bold")
-            left += share
-        kept = row["holdout_q_below_005"]
-        fdr = "—" if pd.isna(kept) else f"{int(kept)} / {int(row['rules'])}"
-        ax.text(1.03, y, fdr, transform=ax.get_yaxis_transform(), ha="left", va="center", fontsize=10,
-                color=vf.INK)
-    unit = {"tree": "個"}
-    ax.set_yticks(range(len(table)),
-                  [f"{r.label}\n（{r.rules} {unit.get(r.source, '條')}）" for r in table.itertuples()],
-                  fontsize=10.5)
-    ax.set_ylim(len(table) - 0.5, -0.5)
-    ax.set_xlim(0, 1)
-    ax.xaxis.set_major_formatter(PCT)
-    _style(ax)
-    ax.text(1.03, -0.5, "校正多重比較後\n驗證組仍顯著", transform=ax.get_yaxis_transform(), ha="left",
-            va="bottom", fontsize=9, color=vf.INK_2, linespacing=1.3)
-    handles = [Patch(color=VERDICT_COLORS[v], label=vf.VERDICT_ZH[v]) for v in present]
-    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.008, 1 - 1.0 / height),
-               ncol=len(handles), frameon=False, fontsize=10, handlelength=1.2, columnspacing=1.6)
-    _title(fig, height, "換一批人檢查後，還站得住的規則有多少？",
-           "穩健 = 每項檢查都通過；大致成立 = 方向都對，但有檢查不顯著；"
-           "有疑慮 = 有檢查方向相反；不成立 = 換一批人後方向就不對")
-    _note(fig, height, "檢查：驗證組（換一批人）、三個年代、只看沒離過婚的人、加權外遇率。"
-          "右欄：Benjamini-Hochberg 校正後 q < 0.05 的規則數（決策樹的葉節點不算在內）。")
+    height = 8.6
+    fig, ax = plt.subplots(figsize=(12, height), dpi=200)
+    fig.subplots_adjust(left=0.1, right=0.97, top=1 - 1.55 / height, bottom=1.25 / height)
+    xlow, xhigh = metrics["discovery_lift"].min() / 1.3, metrics["discovery_lift"].max() * 1.3
+    ylow, yhigh = metrics["holdout_lift_low"].min() / 1.3, metrics["holdout_lift_high"].max() * 1.3
+    edge = (min(xlow, ylow), max(xhigh, yhigh))
+    ax.plot(edge, edge, color=vf.AXIS, lw=1.2, ls=(0, (4, 3)), zorder=1)
+    ax.axhline(1, color=vf.INK_2, lw=1, zorder=1)
+    ax.axvline(1, color=vf.INK_2, lw=1, zorder=1)
+    for row in metrics.itertuples():
+        color = RISK_COLOR if row.direction == "risk" else PROTECTIVE_COLOR
+        marker = SOURCE_MARKERS[row.source][0]
+        ax.plot([row.discovery_lift] * 2, [row.holdout_lift_low, row.holdout_lift_high], color=color,
+                lw=1, alpha=0.35, solid_capstyle="round", zorder=2)
+        ax.plot(row.discovery_lift, row.holdout_lift, marker=marker, ms=7, color=color, mec=vf.SURFACE,
+                mew=1, zorder=3)
+        if row.rule_id in SHRINK_LABELS:
+            ax.annotate(f"{row.rule_id}  {row.discovery_lift:.2f} → {row.holdout_lift:.2f}",
+                        (row.discovery_lift, row.holdout_lift), xytext=SHRINK_LABELS[row.rule_id],
+                        textcoords="offset points", fontsize=9, color=vf.INK, zorder=4,
+                        ha="left" if SHRINK_LABELS[row.rule_id][0] > 0 else "right", va="center",
+                        bbox={"boxstyle": "square,pad=0.15", "fc": vf.SURFACE, "ec": "none", "alpha": 0.85},
+                        arrowprops={"arrowstyle": "-", "color": vf.INK_2, "lw": 0.6, "shrinkA": 0, "shrinkB": 4})
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(xlow, xhigh)
+    ax.set_ylim(ylow, yhigh)
+    for axis, (low, high) in ((ax.xaxis, (xlow, xhigh)), (ax.yaxis, (ylow, yhigh))):
+        axis.set_major_locator(FixedLocator(vf.lift_ticks(low, high)))
+        axis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+        axis.set_minor_locator(NullLocator())
+    ax.grid(color=vf.GRID, lw=0.8, zorder=0)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(vf.AXIS)
+    ax.tick_params(colors=vf.INK_2, labelsize=9.5, color=vf.AXIS)
+    ax.set_xlabel("探索組的 lift（C、E 找規則時看到的；對數刻度）", fontsize=10, color=vf.INK_2)
+    ax.set_ylabel("驗證組的 lift（沒看過的 30%；對數刻度）", fontsize=10, color=vf.INK_2)
+    ax.text(xlow * 1.15, xlow * 1.15 / 1.6, "虛線：兩組一樣（完全重現）", ha="left", va="top", fontsize=9,
+            color=vf.INK_2)
+    handles = [Line2D([], [], marker=m, color=vf.INK_2, ls="none", ms=7, mec=vf.SURFACE, label=label)
+               for m, label in SOURCE_MARKERS.values()]
+    handles += [Line2D([], [], marker="o", color=c, ls="none", ms=7, mec=vf.SURFACE, label=label)
+                for c, label in ((RISK_COLOR, "風險規則（宣稱 lift > 1）"),
+                                 (PROTECTIVE_COLOR, "保護規則（宣稱 lift < 1）"))]
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.008, 1 - 1.05 / height), ncol=4,
+               frameon=False, fontsize=9.5, handletextpad=0.3, columnspacing=1.3)
+    closer = int(metrics["closer_to_1"].sum())
+    small = metrics["discovery_n"] < 200
+    reversed_ = int((metrics["retained"] < 0).sum())
+    _title(fig, height, "探索組挑出來的規則，到驗證組會縮水",
+           f"{closer} / {len(metrics)} 條規則的 lift 在驗證組更接近 1；以對數計，中位數保留探索組效果的 "
+           f"{metrics['retained'].median():.0%}（探索組不到 200 人的規則 {metrics.loc[small, 'retained'].median():.0%}，"
+           f"200 人以上 {metrics.loc[~small, 'retained'].median():.0%}）；{reversed_} 條跑到 1 的另一側。")
+    _note(fig, height, "lift = 該組外遇比例 ÷ 同一族群的外遇比例（C 和全體或已婚者比，E 和已婚男性或已婚女性比）。"
+          "線 = 驗證組 lift 的 95% 信賴區間。\n保留比例 = ln(驗證組 lift) ÷ ln(探索組 lift)："
+          "1 = 完全重現，0 = 沒有差別，負數 = 方向相反。")
     _save(fig, path)
 
 

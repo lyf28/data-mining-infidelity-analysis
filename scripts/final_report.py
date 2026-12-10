@@ -59,7 +59,9 @@ FACTORS = {
 }
 FIGURE_FACTORS = list(FACTORS)[:9]
 SOURCES = {"proposal": "提案假設", "C": "Task C 整體規則", "E": "Task E 男女分開", "tree": "決策樹的葉節點"}
-VERDICTS = ("robust", "supported", "mixed", "not replicated", "insufficient")
+MINED = ("C", "E")
+SPLITS = ("discovery", "holdout")
+PASS = "pass"
 
 
 def _rate_row(outcome: pd.Series) -> dict:
@@ -98,16 +100,78 @@ def factor_rates(gss: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def verdict_summary(rules: pd.DataFrame, leaves: pd.DataFrame) -> pd.DataFrame:
-    """Verdict counts per rule source, plus how many keep holdout q < 0.05."""
+def _claimed_side(lift: pd.Series, direction: pd.Series) -> pd.Series:
+    """True where a lift lies on the side of 1 that the rule claims."""
+    return ((direction == "risk") & (lift > 1)) | ((direction == "protective") & (lift < 1))
+
+
+def rule_metrics(gss: pd.DataFrame, rules: pd.DataFrame) -> pd.DataFrame:
+    """Association-rule metrics of every checked rule, on the discovery and the holdout split.
+
+    For a rule X => affair within its population P (everyone, or e.g. married men):
+    coverage = |P & X| / |P|, support = |P & X & affair| / |P|,
+    confidence = |P & X & affair| / |P & X| (the covered respondents' affair rate),
+    lift = confidence / affair rate of P.
+
+    `retained` = ln(holdout lift) / ln(discovery lift), for the mined rules (tasks C and E):
+    1 = the discovery effect replicates in full, 0 = nothing is left, negative = the other side of 1.
+    """
+    loaded = {r.rule_id: r for r in rt.load_rules(sorted((rt.ROOT / "rules").glob("*.csv")))}
+    rows = []
+    for row in rules.itertuples():
+        rule = loaded[row.rule_id]
+        out = {"rule_id": rule.rule_id, "source": rule.source, "direction": rule.direction,
+               "population": rule.population_text, "antecedent": rule.antecedent_text,
+               "length": len(rule.antecedent)}
+        for split in SPLITS:
+            part = gss[gss["split"] == split]
+            population = part[rt.condition_mask(part, rule.population)]
+            covered = population[rt.condition_mask(population, rule.antecedent)]
+            n_pop, n, affairs = len(population), len(covered), int(covered[rt.TARGET].sum())
+            base = population[rt.TARGET].mean()
+            out.update({
+                f"{split}_population_n": n_pop, f"{split}_population_affairs": int(population[rt.TARGET].sum()),
+                f"{split}_n": n, f"{split}_affairs": affairs,
+                f"{split}_coverage": n / n_pop, f"{split}_support": affairs / n_pop,
+                f"{split}_confidence": affairs / n if n else math.nan,
+                f"{split}_base_rate": base, f"{split}_lift": affairs / n / base if n else math.nan,
+            })
+        out.update({"holdout_lift_low": row.holdout_lift_low, "holdout_lift_high": row.holdout_lift_high,
+                    "holdout_q": row.holdout_q})
+        mined = rule.source in MINED
+        ratio = math.log(out["holdout_lift"]) / math.log(out["discovery_lift"])
+        out["retained"] = ratio if mined else math.nan
+        out["closer_to_1"] = (abs(math.log(out["holdout_lift"])) < abs(math.log(out["discovery_lift"]))
+                              if mined else pd.NA)
+        rows.append(out)
+    return pd.DataFrame(rows)
+
+
+def check_summary(rules: pd.DataFrame, leaves: pd.DataFrame, metrics: pd.DataFrame) -> pd.DataFrame:
+    """Per rule source, how many rules meet each check, counted from the numbers themselves.
+
+    `*_ci_claimed_side` = the whole 95% interval of the lift lies on the claimed side of 1 (status
+    "pass" in rule_checks.csv); `eras_same_side` = the lift is on the claimed side in all three eras.
+    Shrinkage columns are filled for the mined rules only.
+    """
     rows = []
     for source, label in SOURCES.items():
         part = leaves if source == "tree" else rules[rules["source"] == source]
-        row = {"source": source, "label": label, "rules": len(part)}
-        row.update({v: int((part["verdict"] == v).sum()) for v in VERDICTS})
-        row["holdout_q_below_005"] = (
-            int((part["holdout_q"] < 0.05).sum()) if "holdout_q" in part else math.nan
-        )
+        row = {
+            "source": source, "label": label, "rules": len(part),
+            "holdout_claimed_side": int(_claimed_side(part["holdout_lift"], part["direction"]).sum()),
+            "holdout_ci_claimed_side": int((part["holdout_status"] == PASS).sum()),
+            "holdout_q_below_005": int((part["holdout_q"] < 0.05).sum()) if "holdout_q" in part else math.nan,
+            "eras_same_side": int((part["eras_status"] == PASS).sum()),
+            "never_divorced_ci_claimed_side": int((part["never_divorced_status"] == PASS).sum()),
+            "never_divorced_not_applicable": int((part["never_divorced_status"] == "not applicable").sum()),
+            "weighted_ci_claimed_side": int((part["weighted_status"] == PASS).sum()),
+            "closer_to_1": math.nan, "median_retained": math.nan,
+        }
+        if source in MINED:
+            mined = metrics[metrics["source"] == source]
+            row["closer_to_1"] = int(mined["closer_to_1"].sum())
+            row["median_retained"] = mined["retained"].median()
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -177,10 +241,12 @@ def run(out_dir=None, fig_dir=None, figures: bool = True) -> dict:
     rules = pd.read_csv(RULE_CHECKS).fillna({"population": ""})
     leaves = pd.read_csv(LEAF_CHECKS)
     sex_lifts = within_sex(gss, rules[rules["source"] == "C"])
+    metrics = rule_metrics(gss, rules)
     tables = {
         "survey_overview": survey_overview(gss),
         "factors_by_sex": factor_rates(gss),
-        "verdict_summary": verdict_summary(rules, leaves),
+        "rule_metrics": metrics,
+        "check_summary": check_summary(rules, leaves, metrics),
         "c_rules_within_sex": sex_lifts,
         "top_rules": top_rules(rules, sex_lifts),
     }
@@ -196,7 +262,7 @@ def run(out_dir=None, fig_dir=None, figures: bool = True) -> dict:
         ff.plot_survey_overview(tables["survey_overview"], figs / "01_survey_overview.png")
         ff.plot_factors_by_sex(tables["factors_by_sex"], FIGURE_FACTORS, figs / "02_factors_by_sex.png")
         ff.plot_four_claims(pd.read_csv(CLAIM_CHECKS), pd.read_csv(ADJUSTED), figs / "03_four_claims.png")
-        ff.plot_verdict_summary(tables["verdict_summary"], figs / "04_validation_summary.png")
+        ff.plot_lift_shrinkage(metrics[metrics["source"].isin(MINED)], figs / "04_discovery_vs_holdout_lift.png")
         top = tables["top_rules"]
         ff.plot_top_rules(top[top["direction"] == "risk"], "risk", figs / "05_top_risk_rules.png")
         ff.plot_top_rules(top[top["direction"] == "protective"], "protective",
@@ -217,8 +283,8 @@ def main(argv=None) -> int:
     parser.add_argument("--no-figures", action="store_true", help="skip the PNG figures")
     args = parser.parse_args(argv)
     result = run(args.out, args.fig_dir, figures=not args.no_figures)
-    summary = result["tables"]["verdict_summary"]
-    print(summary[["label", "rules", *VERDICTS, "holdout_q_below_005"]].to_string(index=False))
+    summary = result["tables"]["check_summary"]
+    print(summary.drop(columns="source").to_string(index=False))
     print(f"\nWrote {result['out']}")
     return 0
 

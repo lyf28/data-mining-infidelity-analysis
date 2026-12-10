@@ -24,7 +24,7 @@ def gss():
     return rt.attach_split(rt.load_gss("full"), rt.load_split())
 
 
-@pytest.mark.parametrize("name", ["survey_overview", "factors_by_sex", "verdict_summary",
+@pytest.mark.parametrize("name", ["survey_overview", "factors_by_sex", "rule_metrics", "check_summary",
                                   "c_rules_within_sex", "top_rules"])
 def test_committed_tables_are_up_to_date(fresh, name):
     """Rerun `python scripts/final_report.py` after the validation results change."""
@@ -50,15 +50,39 @@ def test_survey_overview_counts(fresh):
     assert table.loc[("1974 Redbook", "女"), "affairs"] == 2_053
 
 
-def test_verdict_summary_matches_rule_checks(fresh):
-    summary = fresh["tables"]["verdict_summary"].set_index("source")
+def test_rule_metrics_match_the_handover_notes_and_the_checks(fresh, gss):
+    metrics = fresh["tables"]["rule_metrics"].set_index("rule_id")
+    checks = pd.read_csv(fr.RULE_CHECKS).set_index("rule_id")
+    assert list(metrics.index) == list(checks.index)
+    # Discovery numbers are the ones task C recorded at hand-over (C01: n=129, lift=3.3787).
+    c01 = metrics.loc["C01"]
+    assert c01["discovery_n"] == 129
+    assert c01["discovery_lift"] == pytest.approx(3.3787, abs=5e-5)
+    married = gss[(gss["split"] == "discovery") & (gss["marital_now"] == "已婚")]
+    assert c01["discovery_population_n"] == len(married)
+    assert c01["discovery_support"] == pytest.approx(c01["discovery_affairs"] / len(married))
+    assert c01["discovery_confidence"] == pytest.approx(c01["discovery_lift"] * c01["discovery_base_rate"])
+    # Holdout numbers are the validation's.
+    assert (metrics["holdout_n"] == checks["holdout_n"]).all()
+    assert metrics["holdout_lift"].to_numpy() == pytest.approx(checks["holdout_lift"].to_numpy(), abs=1e-4)
+    mined = metrics[metrics["source"].isin(fr.MINED)]
+    assert metrics.loc[~metrics["source"].isin(fr.MINED), "retained"].isna().all()
+    flipped = mined[mined["retained"] < 0].index
+    assert set(flipped) == {"C24", "E-FS02", "E-FX02"}
+
+
+def test_check_summary_counts_the_checks(fresh):
+    summary = fresh["tables"]["check_summary"].set_index("source")
     rules = pd.read_csv(fr.RULE_CHECKS)
     for source in ("proposal", "C", "E"):
         part = rules[rules["source"] == source]
         assert summary.loc[source, "rules"] == len(part)
-        assert summary.loc[source, list(fr.VERDICTS)].sum() == len(part)
+        assert summary.loc[source, "holdout_ci_claimed_side"] == (part["holdout_status"] == "pass").sum()
         assert summary.loc[source, "holdout_q_below_005"] == (part["holdout_q"] < 0.05).sum()
+        assert summary.loc[source, "holdout_ci_claimed_side"] <= summary.loc[source, "holdout_claimed_side"]
     assert summary.loc["tree", "rules"] == len(pd.read_csv(fr.LEAF_CHECKS))
+    assert summary.loc[["C", "E"], "closer_to_1"].sum() == 46
+    assert summary.loc["proposal", "holdout_claimed_side"] == 6  # P4 (children) is on the wrong side
 
 
 def test_within_sex_lift_compares_with_the_same_sex_only(fresh, gss):
@@ -94,6 +118,6 @@ def test_figures_are_written(tmp_path):
     fr.run(out_dir=tmp_path / "tables", fig_dir=tmp_path / "figures")
     names = sorted(p.name for p in (tmp_path / "figures").glob("*.png"))
     assert names == ["01_survey_overview.png", "02_factors_by_sex.png", "03_four_claims.png",
-                     "04_validation_summary.png", "05_top_risk_rules.png", "06_top_protective_rules.png",
+                     "04_discovery_vs_holdout_lift.png", "05_top_risk_rules.png", "06_top_protective_rules.png",
                      "07_adjusted_odds_ratios.png", "08_model_comparison.png"]
     assert all((tmp_path / "figures" / n).stat().st_size > 50_000 for n in names)

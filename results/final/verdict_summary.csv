@@ -1,5 +1,0 @@
-source,label,rules,robust,supported,mixed,not replicated,insufficient,holdout_q_below_005
-proposal,提案假設,7,6,0,0,1,0,6.0000
-C,Task C 整體規則,47,36,10,0,1,0,38.0000
-E,Task E 男女分開,19,9,8,0,2,0,8.0000
-tree,決策樹的葉節點,16,12,1,3,0,0,
