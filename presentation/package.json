@@ -7,7 +7,8 @@
     "dev": "open-slide dev --no-skills-check",
     "build": "open-slide build",
     "preview": "open-slide preview",
-    "notes": "node scripts/export-notes.mjs"
+    "notes": "node scripts/export-notes.mjs",
+    "fonts": "python scripts/subset_fonts.py"
   },
   "dependencies": {
     "@open-slide/core": "^2.6.0",
