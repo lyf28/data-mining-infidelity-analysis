@@ -30,7 +30,7 @@ docs/             Dataset definitions and methods
 rules/            Candidate rules and their format
 results/          Saved analysis outputs
 reports/figures/  Report figures (Fair/AER EDA and the final summary)
-presentation/     Final presentation draft: open-slide deck, PDF/PPTX exports, speaker script
+presentation/     Final presentation draft: slide source, PDF/PPTX exports, speaker script
 requirements.txt  Python dependencies
 ```
 

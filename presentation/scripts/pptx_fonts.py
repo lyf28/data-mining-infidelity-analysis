@@ -1,6 +1,6 @@
 """Swap the deck's web fonts in an exported PPTX for fonts that PowerPoint on Windows has.
 
-open-slide's "Export as PPTX" names the fonts the slides use in the browser: Deck Serif TC,
+The deck's PPTX export names the fonts the slides use in the browser: Deck Serif TC,
 Deck Sans TC and Deck Mono, the subsets made by subset_fonts.py. PowerPoint does not have
 them, so this script rewrites the Latin, East Asian and complex-script font of every run:
 
@@ -58,7 +58,7 @@ def convert(source: Path, target: Path) -> Counter:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("source", type=Path, help="PPTX downloaded from open-slide")
+    parser.add_argument("source", type=Path, help="PPTX exported from the deck")
     parser.add_argument("target", type=Path, help="where to write the PPTX with PowerPoint fonts")
     args = parser.parse_args(argv)
     if args.source.resolve() == args.target.resolve():
