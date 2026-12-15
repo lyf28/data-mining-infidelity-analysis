@@ -33,8 +33,8 @@ Keys, sex, target, and weights have no missing cells. Missingness is concentrate
 
 - All 21,337 subset rows match the full file on `(year, id)` and every other field, including paired blanks and weights.
 - `(year, id)` is unique in both files. The single `id` repeats across years; this does not establish repeated people.
-- Male/female counts are equal in 16 of 17 survey years. In **1991**, the subset contains **382 men and 383 women**, explaining its odd total. The script prints counts for every year.
+- Male/female counts are equal in 16 of 17 survey years. In **1991**, the subset contains **382 men and 383 women**, explaining its odd total: one man, `(1991, 87)`, recorded as never married was dropped after balancing ([GSS extraction](gss_extraction.md#records-flagged-in-data-quality)). The script prints counts for every year.
 - All male rows remain; 3,888 female rows were removed. Target prevalence changes by **+0.782 percentage points**. This is a sample-composition change, not an estimated time trend.
-- Both files contain the same record with a cohort label but no age: `(2016, 379)`. Its derivation needs confirmation.
+- Both files contain the same record with a cohort label but no age: `(2016, 379)`. The official file has `AGE` missing and `COHORT = 1997` for this respondent; values are kept as recorded.
 
 Expected dimensions, schemas, outcome codes, and basic numeric/category checks pass: **0 errors, 7 warnings**. Warnings cover repeated profiles, GSS missingness, the cohort record, and imperfect balance. Invalid files, schemas, required values, outcomes, keys, weights, or subset matches return a nonzero exit status. Source-definition uncertainties are summarized once in [datasets](datasets.md).

@@ -66,7 +66,10 @@ Preprocessing writes separate Fair and AER cleaned, discretized, and outcome-fre
 [preprocessing schemas and usage](docs/preprocessing.md) for feature selection and
 K-Prototypes limitations.
 Executing `python scripts/get_affairs_data.py` replaces any existing Fair/AER CSVs
-in `data/raw/`. Use committed copies for validation; GSS acquisition code is not included.
+in `data/raw/`. Use committed copies for validation. To rebuild the GSS files, download the official
+GSS 1972-2024 cumulative Stata file into `data/external/gss/` (not committed), then run
+`python scripts/gss_prepare.py` and `python scripts/build_clean_gss.py`
+(see [GSS extraction](docs/gss_extraction.md)).
 
 For existing analyses, run `python scripts/validate_rules.py` (GSS rules and tree)
 or `python scripts/external_validation.py` (older survey comparisons). Both write

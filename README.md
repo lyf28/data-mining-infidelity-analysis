@@ -13,6 +13,7 @@
 5. **男性回報外遇比女性多**（GSS 22.5% 對 13.9%）。不過會讓比例升高或降低的條件，男女大多相同（44 個單一條件中，42 個的男女差異在校正後不顯著），兩性差距也逐年縮小。
 6. **挑出來的規則換一批人後會縮水。** C、E 找到的 66 條規則中，46 條的 lift 在驗證組更接近 1，效果的中位數只剩 80%。連同提案的 7 個說法共 73 條，52 條在驗證組的 95% 信賴區間整段落在宣稱的一側，4 條連方向都翻轉。所以報告時應引用驗證組的數字。
 7. **控制其他條件後，主要結論不變。** 多變量邏輯斯迴歸中，婚姻不太快樂（勝算比 3.35）、男性（1.73）、很少上教堂（1.50）仍然顯著；「沒有宗教」和「持家」的差異則不再顯著。用這些條件預測個人，最好的模型 AUC 也只有 0.72。
+8. **很多條件其實也是世代。** 1940、1950 年代出生、在性解放時期成年的人外遇比例最高；他們在 2010 年後進入 60 歲以上，所以「年紀大」「無宗教」「持家」這些條件都要連同年代解讀。回頭看分佈也發現，有些規則幾乎只涵蓋某個性別或某個年代（見第 8、9 節）。
 
 ## 研究問題
 
@@ -28,13 +29,14 @@
 
 | 問卷 | 對象 | 人數 | 外遇的定義 | 外遇比例 |
 | --- | --- | --- | --- | --- |
-| GSS 1991–2022（專案整理版） | 結過婚的美國成人 | 25,225 | 婚後是否曾和配偶以外的人發生性關係（一生；原始題目未經證實） | 17.6% |
+| GSS 1991–2022（專案整理版） | 結過婚的美國成人 | 25,225 | 婚後是否曾和配偶以外的人發生性關係（一生；GSS 題目 EVSTRAY） | 17.6% |
 | 1969 Psychology Today | 自願回覆的已婚男女 | 601 | 過去一年是否有外遇 | 25.0% |
 | 1974 Redbook | 自願回覆的已婚女性 | 6,366 | 花在外遇上的時間大於 0 | 32.2% |
 
 - **GSS 是主要資料。** 條件欄位包括性別、年齡、婚姻與生活快樂程度、宗教與上教堂頻率、小孩數、教育、收入、職業聲望、工作狀態、種族、婚姻狀態、是否曾離婚、對外遇的態度等，但沒有結婚年數。
 - **1969、1974 年的問卷就是 Fair (1978) 用的資料。** 它們有結婚年數，可以檢查 GSS 無法檢查的說法。
 - 三份問卷問法不同，只能在同一份問卷內比較，不能說哪個年代外遇比較多。
+- GSS 版本是官方 1972–2024 累積檔（R3a），只取 1991 年後回答外遇題的人。每個欄位怎麼從官方代碼轉來、切點、平衡版的做法，見 [GSS extraction](docs/gss_extraction.md)；`scripts/gss_prepare.py`、`scripts/build_clean_gss.py` 可以從官方檔案重新做出一模一樣的資料。
 - 變數定義、缺漏和資料品質見 [datasets](docs/datasets.md) 與 [data quality](docs/data_quality.md)。
 
 ## 分析流程
@@ -45,6 +47,7 @@ GSS（25,225 人）
  ├─ 探索組 → C：全體樣本的規則（Apriori、FP-Growth、Subgroup Discovery）→ 47 條
  │         → E：已婚男性、已婚女性分開的規則、兩性對比、交互作用假設 → 19 條 + 2 個假設
  ├─ D：每條規則用驗證組、三個年代、只看沒離過婚的人、加權外遇率檢查；另外長一棵決策樹
+ ├─ A：已婚者分群（探索組分群、驗證組看外遇比例）；規則回頭看分佈、回到時空背景
  └─ D：目前已婚者的多變量模型（邏輯斯迴歸；四種分類模型用探索組訓練、驗證組評分）
 1969、1974 問卷 → E：婚姻類型分群
                 → D：再檢查一次提案的說法（包括 GSS 沒有的結婚年數）
@@ -64,7 +67,7 @@ GSS（25,225 人）
 | 重抽樣與敏感度分析 | bootstrap、參數格點、加權、分年代 | E | 100 次重抽；人數門檻 50／100／150 × lift 門檻 1.15／1.2／1.3 | 19 條中 12 條 A 級（≥ 70% 重抽通過，加權和三個年代同方向） |
 | 驗證 | holdout 重測、Wilson 95% CI、單尾精確二項檢定 + BH、Kish 有效樣本數 | D | 驗證組至少 30 人才計算，73 條一起校正 | 73 條中 52 條的 CI 在宣稱的一側 |
 | 決策樹 | CART（scikit-learn），5-fold 交叉驗證 + 1-SE 法則 | D | 深度 1–8，每個葉節點至少 200 人；採用深度 4 | 16 個葉節點，驗證組 AUC 0.72 |
-| 分群 | K-Modes（Hamming 距離）、潛在類別分析 LCA（EM） | E | k = 2–6 用輪廓係數選，20 個起點，30 次 bootstrap 算 ARI；LCA 1–6 類用 BIC 選 | 1974 年 4 群、1969 年 2 群，輪廓係數 0.21、0.22 |
+| 分群 | K-Modes（Hamming 距離）、潛在類別分析 LCA（EM） | E | k = 2–6 用輪廓係數選，20 個起點，30 次 bootstrap 算 ARI；LCA 1–6 類用 BIC 選 | 1974 年 4 群、1969 年 2 群，輪廓係數 0.21、0.22；GSS 已婚者 2 群，輪廓係數 0.16–0.38（A） |
 | 外部驗證 | 1969、1974 年問卷重測；Mantel-Haenszel 分層調整 | D | Greenland-Robins 95% CI；依結婚年數、年齡或婚姻滿意度分層 | 提案的 7 個說法與結婚年數 |
 | 多變量模型 | 邏輯斯迴歸（statsmodels Logit） | D | 14,109 位目前已婚者，13 個條件，Wald CI | 婚姻不太快樂的勝算比 3.35 |
 | 分類模型 | 邏輯斯迴歸、決策樹、隨機森林、梯度提升（HistGB） | D | 探索組訓練、驗證組評分；LR L2 C=1，樹深 4，RF 300 棵；AUC 用 1,000 次 paired bootstrap | 驗證組 AUC 0.63–0.66（背景條件）、0.69–0.72（加上離婚史和態度） |
@@ -221,7 +224,17 @@ E 用 K-Modes 把 1969、1974 年問卷的已婚者分群，只用年齡、結�
 - **分群的結構很弱。** 輪廓係數只有 0.21（1974）、0.22（1969）。換成潛在類別分析（LCA），和 K-Modes 分群的調整蘭德指數（ARI，1 = 完全相同）只有 0.42、0.31。
 - 所以「婚姻類型」只是方便的描述，穩定的規律是結婚年數。
 
-細節：[clustering](docs/clustering.md)。
+**改用 GSS 已婚者再分一次（A 補做）。** 為了確認分群弱是不是因為舊問卷太小、欄位太少，我們用 GSS 8,997 位已婚者、9 個欄位（婚姻和生活快樂、對外遇的態度、上教堂頻率、工作、收入、職業聲望、教育、小孩）重新分群，只用探索組分群，外遇比例看驗證組。
+
+![用 GSS 已婚者重新分群](reports/figures/final/12_gss_clusters.png)
+
+- **還是只分出兩群：**「婚姻很快樂、常上教堂」（外遇 9.8%）和「還算快樂、少上教堂」（16.7%）。只用快樂和價值觀 4 個欄位，也分出同樣的兩群（8.8%、15.7%）。
+- **這次不是人生階段。** 各群的男女、年齡、年代比例和整體差不到 3 個百分點。
+- **結構仍然弱。** 輪廓係數 0.16（9 個欄位）、0.38（4 個欄位）；加入工作、收入、教育反而更模糊。
+- **分群沒有比「婚姻快樂」這一題多知道什麼**：預測力 AUC 都約 0.58。外遇比例最高的「婚姻不太快樂」（26.7%）只佔 3%，被併進其他群。
+- 所以分群弱是資料本身的性質：大家是連續分佈，沒有幾種分開的婚姻類型。要找高風險的人，關聯規則比分群合適。
+
+細節：[clustering](docs/clustering.md)、[GSS clustering](docs/clustering_gss.md)。
 
 ### 6. 驗證：73 條規則重測後的數字
 
@@ -286,6 +299,36 @@ E 用 K-Modes 把 1969、1974 年問卷的已婚者分群，只用年齡、結�
 
 細節：[models](docs/models.md)、[model report](results/models/report.md)。
 
+### 8. 回頭看分佈：這些規則涵蓋的是誰
+
+老師建議：探勘到有趣的 pattern，要回頭看資料的分佈。我們對四個常見說法和圖 05、06 的 12 條規則，檢查符合的人數、在年代／性別／年齡上的分佈，以及三個年代各自的外遇比例。
+
+![規則涵蓋的人在年代、性別、年齡上和母體差多少](reports/figures/final/09_pattern_composition.png)
+
+![同一條規則在三個年代都成立嗎](reports/figures/final/10_pattern_rate_by_era.png)
+
+- **「有小孩」分不出人。** 85.4% 的受訪者都有小孩，三個年代的 lift 都是 1.01–1.02。
+- **最強的規則人數很少。** 婚姻不太快樂只有 461 人（1.8%）；不快樂的已婚男性（C01）三個年代都在 40%–50%，但每個年代只有 44–76 人。
+- **有些規則其實描述某個世代或性別。** C09（60 歲以上、3 個以上小孩、無宗教的男性）一半以上來自 2010 年後；C29（生活很快樂、天主教、持家）97% 是女性、45% 來自 1990 年代。
+- **每週上教堂的人偏女性、偏年長**，所以它的保護作用有一部分來自性別和年齡。
+
+細節：[era context](docs/era_context.md)、[distribution report](results/distributions/report.md)。
+
+### 9. 回到時空背景：很多條件其實也是世代
+
+老師建議：回到當時的時空情境解釋結果。
+
+![回到時空背景](reports/figures/final/11_era_context.png)
+
+- **性解放世代最高。** 1940 年代出生的男性 29.9%、1950 年代出生的女性 17.6%，是各世代最高；1980 年後出生的人男女幾乎一樣（10.8%、11.4%）。這和 Institute for Family Studies 用 GSS 的發現一致：1940–1959 年出生、第一批在性解放時期成年的人外遇比例最高。
+- **60 歲以上越來越高，是因為這個世代變老了。** 60 歲以上從 12.0% 升到 20.1%，29 歲以下從 13.4% 降到 9.1%；樣本中 60 歲以上的比例也從 25.4% 升到 38.0%。
+- **男女差距縮小，不太像是女性進入職場造成的。** 美國女性勞動參與率在 1999 年就達到高峰，之後下降；樣本中全職女性也變少。比較吻合的解釋是世代交替。
+- **宗教的保護作用變弱，同時美國越來越世俗化。** 無宗教的人從 8.5% 增加到 18.8%，每週上教堂者的外遇比例從 11.5% 升到 14.0%。
+- **持家女性的保護規則描述的是一種正在消失的生活方式**：持家女性從 24.4% 降到 16.6%。
+- 以上是可能的解釋；年齡、調查年代、出生世代三者無法完全分開。
+
+細節與外部資料出處：[era context](docs/era_context.md)、[era report](results/era_context/report.md)。
+
 ## 跨方法一致的結論
 
 | 條件 | GSS 單一條件 | 1969／1974 | C、E 的規則 | 決策樹 | 多變量模型 | 結論 |
@@ -304,7 +347,7 @@ E 用 K-Modes 把 1969、1974 年問卷的已婚者分群，只用年齡、結�
 1. **資料的年代和對象。** 1969、1974 年是自願回覆的美國雜誌讀者，既不代表當時的美國，也不代表現在的台灣。GSS 是 1991–2022 年的美國資料，結論不能直接套用到其他國家或文化。
 2. **自陳的敏感問題。** 外遇可能被少報，而且少報的程度可能因性別、年代和訪問方式而不同。男女差距有一部分可能只是願不願意承認的差別。
 3. **三份問卷問法不同。** GSS 問一生，1969 年問過去一年，1974 年問花在外遇上的時間。只能比較方向和 lift，不能比較比例高低。
-4. **GSS 的變數來源未經證實。** `had_affair` 應該對應 GSS 的 EVSTRAY 題目，但無法從檔案確認；權重欄位和重新編碼的方式也沒有文件。加權信賴區間只用 Kish 有效樣本數近似，沒有分層和抽樣單位的資訊。
+4. **GSS 的外遇定義和加權。** `had_affair` 來自 GSS 的 EVSTRAY 題目，只算發生過性關係，不含沒有性關係的情感外遇；雙方同意的開放式婚姻也會回答「是」。權重是官方建議的 WTSSPS（見 [GSS extraction](docs/gss_extraction.md)）。加權信賴區間只用 Kish 有效樣本數近似，沒有分層和抽樣單位的資訊。
 5. **時間順序不清楚。** 外遇算的是一生，快樂程度、收入、工作卻是現在的狀況，所以「不快樂」也可能是外遇之後的結果。曾離婚和對外遇的態度更可能是結果，E 因此沒有用它們找規則。
 6. **暴露時間。** 年紀越大、結婚越久的人，有越多時間可能外遇。年輕或新婚的組合比例低，可能只是時間短。
 7. **缺漏和粗略的類別。** 婚姻快樂程度只問目前已婚者（41% 空白），配偶是否同宗教有 60% 空白。`income_3` 把「沒有收入」和「沒回答」放在同一類。
@@ -333,6 +376,8 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
+GSS 資料已經提交，不必重做。若要從官方檔案重做：把 GSS 1972–2024 累積檔（Stata，`gss7224_r3a.dta`）放進 `data/external/gss/`，再執行 `python scripts/gss_prepare.py` 和 `python scripts/build_clean_gss.py`。
+
 接著依序執行：
 
 ```text
@@ -341,6 +386,9 @@ python scripts/interaction_by_sex.py --split holdout   # D：交互作用假設�
 python scripts/external_validation.py                  # D：1969、1974 年問卷對照
 python scripts/model_comparison.py                     # D：多變量模型與預測比較
 python scripts/final_report.py                         # 本頁的圖表與表格
+python scripts/pattern_distributions.py                # 老師建議：規則回頭看分佈（圖 09、10）
+python scripts/era_context.py                          # 老師建議：回到時空背景（圖 11）
+python scripts/cluster_gss.py                           # GSS 已婚者分群（圖 12）
 python scripts/presentation_data.py                    # 簡報用的數字（presentation/ 的資料檔）
 python -m pytest
 ```
@@ -361,6 +409,10 @@ python -m pytest
 | `06_top_protective_rules.png` | 驗證後外遇比例最低的組合 | 條件組合 |
 | `07_adjusted_odds_ratios.png` | 控制其他條件後的勝算比 | 多變量模型 |
 | `08_model_comparison.png` | 四種模型的預測力與最重要的條件 | 多變量模型 |
+| `09_pattern_composition.png` | 重點規則涵蓋的人在年代、性別、年齡上和母體的差距 | 回頭看分佈 |
+| `10_pattern_rate_by_era.png` | 重點規則在三個年代的外遇比例 | 回頭看分佈 |
+| `11_era_context.png` | 出生世代、年代、年齡層的外遇比例，與宗教、女性工作、態度的變化 | 回到時空背景 |
+| `12_gss_clusters.png` | GSS 已婚者分群後各群的外遇比例 | 婚姻類型（分群） |
 
 其他可用的圖：
 
@@ -382,7 +434,7 @@ python -m pytest
 | `c_rules_within_sex.csv` | 含性別條件的 C 規則，改成只和同性別比的 lift |
 | `top_rules.csv` | 圖 05、06 的規則 |
 
-模型的表格在 `results/models/`：`summary.csv`、`odds_ratios.csv`、`model_auc.csv`、`permutation_importance.csv`。
+模型的表格在 `results/models/`：`summary.csv`、`odds_ratios.csv`、`model_auc.csv`、`permutation_importance.csv`。分佈檢查在 `results/distributions/`（`pattern_summary.csv`、`pattern_groups.csv`），時空背景在 `results/era_context/`（`era_table.csv`、`cohort_rates.csv`、`age_by_era.csv`），GSS 分群在 `results/clustering_gss/`。
 
 ### 簡報與講稿草稿（`presentation/`）
 
@@ -392,7 +444,7 @@ python -m pytest
 
 | 分工 | 主題 | 文件與結果 |
 | --- | --- | --- |
-| A | 資料來源、變數定義、資料品質、文獻；1969、1974 年資料的前處理與探索分析 | [datasets](docs/datasets.md)、[data quality](docs/data_quality.md)、[literature review](docs/literature_review.md)、[preprocessing](docs/preprocessing.md)、[EDA](docs/eda.md) |
+| A | GSS 資料的取得、轉換與平衡版；資料來源、變數定義、資料品質、文獻；1969、1974 年資料的前處理與探索分析；回頭看分佈、回到時空背景、GSS 已婚者分群 | [GSS extraction](docs/gss_extraction.md)、[era context](docs/era_context.md)、[GSS clustering](docs/clustering_gss.md)、[datasets](docs/datasets.md)、[data quality](docs/data_quality.md)、[literature review](docs/literature_review.md)、[preprocessing](docs/preprocessing.md)、[EDA](docs/eda.md) |
 | B | 各條件的男女外遇比例、四個常見說法 | 本頁圖 02、03 |
 | C | 全體樣本的風險與保護規則 | `rules/C_overall.csv`、[overall patterns](results/overall_patterns/report.md) |
 | D | 驗證（驗證組、年代、沒離過婚、加權、決策樹、多重比較校正）、1969 和 1974 年問卷對照、多變量模型、本頁彙整、簡報與講稿草稿 | [rule validation](docs/rule_validation.md)、[external validation](docs/external_validation.md)、[models](docs/models.md)、`results/validation/`、`results/models/`、`results/final/`、[presentation](presentation/README.md) |

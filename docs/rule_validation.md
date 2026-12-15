@@ -172,5 +172,5 @@ Rate ratio of "pretty happy" (`還算快樂`) to "very happy" (`很快樂`) marr
 - Checking many rules produces some passes by chance. The holdout protects against this only for rules mined on the discovery split. Rules mined on all rows get an optimistic holdout check. `holdout_q` adjusts the holdout tests for the number of rules checked. The much larger searches of tasks C and E used only the discovery split, so they need no further correction here.
 - The 30-respondent minimum and the Wilson intervals ignore uncertainty in the comparison rate. The weighted intervals approximate the design effect with Kish's formula; strata and sampling units are not available.
 - The tree is capped at depth 4 so it fits on a slide; cross-validation prefers depth 5, which gains about 0.007 AUC (see the report).
-- The weight column's original GSS variable and the extract's recodes are undocumented (see task A's dataset documentation). The weighted results stay close to the unweighted ones.
+- The weight column is the GSS person post-stratification weight `WTSSPS`; recodes are documented in [GSS extraction](gss_extraction.md). The weighted results stay close to the unweighted ones.
 - With `--data balanced`, the stored weights were not rescaled for the removed respondents, so the weighted check there is only indicative.

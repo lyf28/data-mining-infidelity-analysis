@@ -1,0 +1,17 @@
+rule_id,kind,direction,antecedent,population,n,population_n,share,rate,base_rate,lift,flags
+P1,提案說法,risk,sex=男,全部,10668,25225,0.4229,0.2251,0.1756,1.2816,—
+P2,提案說法,risk,marriage_happiness=不太快樂,全部,461,25225,0.0183,0.2993,0.1756,1.7045,—
+P4,提案說法,protective,has_children=有,全部,21543,25225,0.854,0.1786,0.1756,1.0171,方向翻轉：1990年代 lift 1.01、2000年代 lift 1.02、2010年後 lift 1.02
+P5,提案說法,protective,religiosity_3=高(幾乎每週去),全部,8352,25225,0.3311,0.1292,0.1756,0.7356,—
+C01,風險規則,risk,marriage_happiness=不太快樂 & sex=男,marital_now=已婚,178,16087,0.0111,0.4382,0.13,3.3713,—
+C09,風險規則,risk,age_group=60歲以上 & children_3=3個以上 & religion=無宗教 & sex=男,全部,153,25225,0.0061,0.4183,0.1756,2.3819,人數少：1990年代 26 人；集中在：2010年後（多 16 個百分點）
+C02,風險規則,risk,life_happiness=不太快樂 & race=黑人 & sex=男,全部,172,25225,0.0068,0.4302,0.1756,2.4498,—
+C07,風險規則,risk,race=黑人 & religiosity_3=低(幾乎不去教堂) & sex=男,全部,278,25225,0.011,0.3993,0.1756,2.2736,—
+C13,風險規則,risk,race=黑人 & sex=男,全部,980,25225,0.0389,0.3357,0.1756,1.9116,—
+C23,風險規則,risk,children_3=3個以上 & religiosity_3=低(幾乎不去教堂) & sex=男,全部,1431,25225,0.0567,0.2984,0.1756,1.6991,—
+E-FS03,保護規則,protective,life_happiness=很快樂 & work_status=持家,sex=女 & marital_now=已婚,777,8509,0.0913,0.0322,0.0961,0.3347,—
+C29,保護規則,protective,life_happiness=很快樂 & religion=天主教 & work_status=持家,全部,229,25225,0.0091,0.0131,0.1756,0.0746,集中在：女（多 39 個百分點）
+E-MX03,保護規則,protective,age_group=29歲以下 & children_3=沒有,sex=男 & marital_now=已婚,266,7578,0.0351,0.0414,0.168,0.2462,—
+C33,保護規則,protective,age_group=29歲以下 & education_3=大學 & marriage_happiness=很快樂,marital_now=已婚,310,16087,0.0193,0.0194,0.13,0.1489,—
+C46,保護規則,protective,religiosity_3=高(幾乎每週去) & sex=女,全部,5309,25225,0.2105,0.0991,0.1756,0.5642,—
+C35,保護規則,protective,age_group=29歲以下 & education_3=大學 & spouse_edu_gap=相同,marital_now=已婚,194,16087,0.0121,0.0206,0.13,0.1586,—
