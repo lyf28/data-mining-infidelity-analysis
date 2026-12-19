@@ -93,7 +93,7 @@ Men report more affairs in the GSS (1.29), but in 1969 the gap is small and not 
 - The three outcomes differ:
   - 1969: the past year.
   - 1974: a time-in-affairs measure whose reference period is undocumented.
-  - GSS: recode unverified, see task A's docs.
+  - GSS: ever, while married (`EVSTRAY`; see [GSS extraction](gss_extraction.md)).
 
   Compare directions and lifts, not affair rates.
 - In the 1974 file, `affairs` × `yrs_married` takes only 14 distinct values among respondents with an affair. The stored value is therefore scaled by marriage length. If the underlying question covers the whole marriage, longer marriages have simply had more time to include an affair. The 1969 question covers only the past year and still shows the rise, so that cannot be the whole explanation.

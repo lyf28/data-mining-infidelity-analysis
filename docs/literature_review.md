@@ -11,4 +11,4 @@ Fair, R. C. (1978). *A Theory of Extramarital Affairs*. **Journal of Political E
 
 The voluntary magazine samples and model assumptions limit interpretation. The paper calls for further evidence; these estimates do not establish causal effects.
 
-For this project, the study provides context for examining associations and combinations of conditions. Our validation summarizes `affairs > 0`, discarding intensity information; this does not make the two survey measures equivalent. GSS extends the available survey years but uses different project variables. See [datasets](datasets.md) for measurement differences and the unverified GSS mappings.
+For this project, the study provides context for examining associations and combinations of conditions. Our validation summarizes `affairs > 0`, discarding intensity information; this does not make the two survey measures equivalent. GSS extends the available survey years but uses different project variables. See [datasets](datasets.md) for measurement differences and [GSS extraction](gss_extraction.md) for how the GSS variables were derived.

@@ -1,0 +1,9 @@
+cluster,feature,mode,share_in_cluster,share_overall,over_representation
+1,marriage_happiness,還算快樂,0.614332,0.333444,1.84238
+1,life_happiness,還算快樂,0.851123,0.522174,1.62996
+1,attitude,總是錯,0.747807,0.801601,0.932893
+1,religiosity_3,低(幾乎不去教堂),0.505668,0.378237,1.33691
+2,marriage_happiness,很快樂,0.960898,0.638657,1.50456
+2,life_happiness,很快樂,0.797779,0.406802,1.9611
+2,attitude,總是錯,0.859787,0.801601,1.07259
+2,religiosity_3,高(幾乎每週去),0.552059,0.35723,1.54539

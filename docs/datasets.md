@@ -51,13 +51,13 @@ Validation uses `affairs > 0`. Code 12 is a collapsed category, not an exact eve
 
 Official references: [NORC documentation and codebooks](https://gss.norc.org/get-documentation.html). Both files cover **1991, 1993, 1994, 1996, 1998, 2000, 2002, 2004, 2006, 2008, 2010, 2012, 2014, 2016, 2018, 2021, and 2022**.
 
-The table gives English glosses of the stored Traditional Chinese labels. The original release, inclusion rules, variable mappings, grouping thresholds, missing-code handling, and balancing code have not been supplied. These definitions describe the project files, not verified official recodes.
+The table gives English glosses of the stored Traditional Chinese labels. The source release (GSS 1972-2024 cumulative file, R3a), inclusion rules, variable mappings, grouping thresholds, missing-code handling and balancing are documented in [GSS extraction](gss_extraction.md); `scripts/gss_prepare.py` and `scripts/build_clean_gss.py` rebuild both files from the official download.
 
 | Column(s) | Stored meaning or categories |
 | --- | --- |
 | `id`, `year` | Respondent identifier and survey year; use the pair as the unique key. |
-| `weight` | Positive numeric weight; the original GSS weight variable is unconfirmed. |
-| `had_affair` | Binary 0/1 target; intended no/yes interpretation, source mapping unconfirmed. |
+| `weight` | GSS `WTSSPS` person post-stratification weight, unchanged. |
+| `had_affair` | GSS `EVSTRAY`: 1 = yes, 0 = no; "never married" answers excluded. |
 | `era` | 1990s, 2000s, 2010 onward; includes 2021 and 2022 in the last group. |
 | `sex` | Male (`男`), female (`女`). |
 | `age`, `age_group` | Age in years; groups: 29 or younger, 30-39, 40-49, 50-59, 60 or older. |
@@ -77,8 +77,8 @@ The table gives English glosses of the stored Traditional Chinese labels. The or
 | `same_religion` | Same/different religion comparison. |
 | `spouse_edu_gap` | Same education, spouse higher, spouse lower. |
 
-Official EVSTRAY asks about ever having sex outside marriage while married ([2022 codebook, p. 685](https://gss.norc.org/content/dam/gss/get-documentation/pdf/codebook/GSS%202022%20Codebook.pdf#page=748)). It is a plausible source for `had_affair`, but the mapping cannot be verified from these CSVs. Stored weights are unchanged in the subset; equal sex counts alone do not establish population representativeness.
+Official EVSTRAY asks about ever having sex outside marriage while married ([2022 codebook, p. 685](https://gss.norc.org/content/dam/gss/get-documentation/pdf/codebook/GSS%202022%20Codebook.pdf#page=748)). `had_affair` is recoded from it; the mapping and the numeric-code extracts (`data/processed/gss_extract_*.csv`) are in [GSS extraction](gss_extraction.md). Stored weights are unchanged in the subset; equal sex counts alone do not establish population representativeness.
 
 ## Comparing the sources
 
-Fair records a fractional time measure; AER records grouped past-year frequency; GSS stores a binary outcome with unverified provenance. Marriage ratings and religiousness use different scales. Fair has coded child counts and two occupation fields; AER has child presence and one occupation field; GSS has grouped child counts, work status, and prestige. These measures should not be pooled as interchangeable variables. All validation prevalence figures are unweighted sample proportions; see [data quality](data_quality.md) for counts and balancing results.
+Fair records a fractional time measure; AER records grouped past-year frequency; GSS stores a binary outcome recoded from `EVSTRAY` (ever, while married). Marriage ratings and religiousness use different scales. Fair has coded child counts and two occupation fields; AER has child presence and one occupation field; GSS has grouped child counts, work status, and prestige. These measures should not be pooled as interchangeable variables. All validation prevalence figures are unweighted sample proportions; see [data quality](data_quality.md) for counts and balancing results.

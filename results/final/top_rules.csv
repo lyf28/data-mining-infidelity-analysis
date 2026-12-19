@@ -1,0 +1,13 @@
+direction,rank,rule_id,source,population,antecedent,holdout_n,holdout_rate,holdout_rate_low,holdout_rate_high,holdout_base_rate,holdout_lift,holdout_lift_low,holdout_lift_high,holdout_q,same_sex_lift
+risk,1,C01,C,marital_now=已婚,marriage_happiness=不太快樂 & sex=男,49,0.4286,0.3002,0.5673,0.1281,3.3455,2.3437,4.4284,0.0000,2.6340
+risk,2,C09,C,,age_group=60歲以上 & children_3=3個以上 & religion=無宗教 & sex=男,50,0.4600,0.3297,0.5960,0.1758,2.6173,1.8759,3.3911,0.0000,2.0407
+risk,3,C02,C,,life_happiness=不太快樂 & race=黑人 & sex=男,60,0.4333,0.3157,0.5590,0.1758,2.4655,1.7964,3.1804,0.0000,1.9224
+risk,4,C07,C,,race=黑人 & religiosity_3=低(幾乎不去教堂) & sex=男,81,0.3951,0.2957,0.5039,0.1758,2.2478,1.6823,2.8673,0.0000,1.7526
+risk,5,C13,C,,race=黑人 & sex=男,310,0.3323,0.2822,0.3865,0.1758,1.8905,1.6054,2.1989,0.0000,1.4740
+risk,6,C23,C,,children_3=3個以上 & religiosity_3=低(幾乎不去教堂) & sex=男,423,0.3239,0.2810,0.3699,0.1758,1.8428,1.5990,2.1045,0.0000,1.4368
+protective,1,E-FS03,E,sex=女 & marital_now=已婚,life_happiness=很快樂 & work_status=持家,212,0.0189,0.0074,0.0475,0.0969,0.1948,0.0760,0.4904,0.0000,
+protective,2,C29,C,,life_happiness=很快樂 & religion=天主教 & work_status=持家,60,0.0167,0.0029,0.0886,0.1758,0.0948,0.0168,0.5038,0.0003,
+protective,3,E-MX03,E,sex=男 & marital_now=已婚,age_group=29歲以下 & children_3=沒有,86,0.0349,0.0119,0.0976,0.1627,0.2144,0.0733,0.5999,0.0005,
+protective,4,C33,C,marital_now=已婚,age_group=29歲以下 & education_3=大學 & marriage_happiness=很快樂,87,0.0230,0.0063,0.0800,0.1281,0.1795,0.0494,0.6244,0.0014,
+protective,5,C46,C,,religiosity_3=高(幾乎每週去) & sex=女,1576,0.0964,0.0828,0.1120,0.1758,0.5488,0.4713,0.6373,0.0000,0.6921
+protective,6,C35,C,marital_now=已婚,age_group=29歲以下 & education_3=大學 & spouse_edu_gap=相同,64,0.0156,0.0028,0.0833,0.1281,0.1220,0.0216,0.6506,0.0032,

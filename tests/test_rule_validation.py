@@ -300,6 +300,22 @@ def test_cli_reports_rule_errors(tmp_path, capsys):
     assert "valid labels" in capsys.readouterr().err
 
 
+def test_bh_qvalues_match_a_hand_computed_example():
+    q = vr.bh_qvalues(pd.Series([0.01, 0.04, np.nan, 0.03, 0.20], index=list("abcde")))
+    # Four valid p-values: 0.01x4/1, 0.03x4/2, 0.04x4/3, 0.20x4/4, then the running minimum from the top.
+    assert q[["a", "d", "b", "e"]].tolist() == pytest.approx([0.04, 0.16 / 3, 0.16 / 3, 0.20])
+    assert math.isnan(q["c"])
+
+
+def test_one_sided_p_follows_the_claimed_direction(fresh_run):
+    outcomes = pd.Series([1] * 30 + [0] * 70)
+    assert vr.one_sided_p(outcomes, 0.2, "risk") < 0.02
+    assert vr.one_sided_p(outcomes, 0.2, "protective") > 0.9
+    assert math.isnan(vr.one_sided_p(outcomes.iloc[:0], 0.2, "risk"))
+    rules = fresh_run["rules"]
+    assert (rules["holdout_q"] >= rules["holdout_p"] - 1e-12).all()
+
+
 def test_check_only_computes_and_writes_nothing(tmp_path, capsys):
     good = write(tmp_path, HEADER + "X1,C,risk,sex=男,,\nX2,C,protective,religion=天主教,,\n")
     out = tmp_path / "out"

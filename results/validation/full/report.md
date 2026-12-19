@@ -23,6 +23,8 @@ Each cell shows the lift and the status of that check: **pass** (95% interval en
 
 Verdicts: robust 51, supported 18, mixed 0, not replicated 4, insufficient 0.
 
+Holdout false discovery rate: a one-sided exact binomial test compares each rule's holdout rate with its population's holdout rate, adjusted with Benjamini-Hochberg over all 73 rules (`holdout_q` in `rule_checks.csv`). q < 0.05: 50 of 51 robust, 2 of 18 supported, 0 of 4 not replicated.
+
 | ID | Claim | Conditions | Population | All data | Holdout (95% CI) | Eras | Never divorced | Weighted | Tree | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | C01 | risk | marriage_happiness=不太快樂 & sex=男 | marital_now=已婚 | 3.37 | 3.35 (2.34-4.43) pass | 3.02 / 3.62 / 3.57 pass | 3.94 pass | 3.42 pass | 2/2 | **robust** |

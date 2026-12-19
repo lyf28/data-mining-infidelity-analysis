@@ -1,0 +1,83 @@
+{
+  "all": {
+    "n": 8997,
+    "n_discovery": 6288,
+    "n_holdout": 2709,
+    "base_rate_holdout": 0.12403100775193798,
+    "k": 2,
+    "cost": 23017,
+    "silhouette": 0.16159457264541344,
+    "ari_median": 0.2766300620515608,
+    "ari_min": -0.004137197789428174,
+    "ari_max": 1.0,
+    "chi2": 27.522490484166838,
+    "chi2_df": 1,
+    "chi2_p": 1.552782991777135e-07,
+    "beyond_controls": {
+      "lr_stat": 6.182928333554628,
+      "df": 1,
+      "p_value": 0.012898862969344541
+    },
+    "beyond_happiness": {
+      "lr_stat": 8.176169015316418,
+      "df": 1,
+      "p_value": 0.004244430616387961
+    },
+    "auc_cluster": 0.5751817319848294,
+    "auc_marriage_happiness": 0.5762283526980113,
+    "controls": [
+      "marriage_happiness",
+      "sex",
+      "age_group"
+    ],
+    "features": [
+      "marriage_happiness",
+      "life_happiness",
+      "attitude",
+      "religiosity_3",
+      "work_status",
+      "income_3",
+      "prestige_3",
+      "education_3",
+      "children_3"
+    ]
+  },
+  "values": {
+    "n": 8997,
+    "n_discovery": 6288,
+    "n_holdout": 2709,
+    "base_rate_holdout": 0.12403100775193798,
+    "k": 2,
+    "cost": 6691,
+    "silhouette": 0.3755231901682633,
+    "ari_median": 0.6398300175673891,
+    "ari_min": 0.11978168639130642,
+    "ari_max": 1.0,
+    "chi2": 28.351421184990635,
+    "chi2_df": 1,
+    "chi2_p": 1.0117250237064586e-07,
+    "beyond_controls": {
+      "lr_stat": 7.398633270947357,
+      "df": 1,
+      "p_value": 0.006527345124073809
+    },
+    "beyond_happiness": {
+      "lr_stat": 8.942179006633978,
+      "df": 1,
+      "p_value": 0.0027866010641259516
+    },
+    "auc_cluster": 0.5783554572271387,
+    "auc_marriage_happiness": 0.5762283526980113,
+    "controls": [
+      "marriage_happiness",
+      "sex",
+      "age_group"
+    ],
+    "features": [
+      "marriage_happiness",
+      "life_happiness",
+      "attitude",
+      "religiosity_3"
+    ]
+  }
+}

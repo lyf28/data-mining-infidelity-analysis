@@ -56,6 +56,10 @@ Options: `--max-k`, `--n-init`, `--min-share`, `--n-boot`, `--seed`, `--all-feat
 
    The two methods agree only moderately. Both separate respondents married under a year (LCA class with 4.2% in Fair), but the remaining groups differ. So the "marriage types" are a description that depends on the method; the robust pattern underneath is years married.
 
+## Follow-up with the GSS
+
+To see whether the weak structure comes from the small magazine samples, the same K-Modes was run on 8,997 currently married GSS respondents with nine richer features (attitude, work, income, prestige and more): [clustering_gss](clustering_gss.md). It also finds only two overlapping groups (silhouette 0.16, or 0.38 with the four happiness and values items), split by marital happiness and church attendance rather than life stage, and predicts no better than marital happiness alone (holdout AUC about 0.58). So the weak structure is a property of the data.
+
 ## Limits
 
 - **Weak structure.** Silhouettes around 0.2 mean the clusters overlap heavily; they are a convenient summary, not natural groups. Fair's four-cluster solution is unstable (median ARI 0.34); AER's two clusters are moderately stable (0.65); LCA and K-Modes agree only moderately (ARI 0.42 and 0.31).

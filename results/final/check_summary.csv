@@ -1,0 +1,5 @@
+source,label,rules,holdout_claimed_side,holdout_ci_claimed_side,holdout_q_below_005,eras_same_side,never_divorced_ci_claimed_side,never_divorced_not_applicable,weighted_ci_claimed_side,closer_to_1,median_retained
+proposal,提案假設,7,6,6,6.0000,6,6,0,6,,
+C,Task C 整體規則,47,46,37,38.0000,46,46,0,46,34.0000,0.8450
+E,Task E 男女分開,19,17,9,8.0000,18,18,0,18,12.0000,0.6084
+tree,決策樹的葉節點,16,16,14,,15,5,8,14,,

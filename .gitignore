@@ -225,3 +225,6 @@ __marimo__/
 # Pytest temporary files
 .pytest_tmp/
 .pytest_cache/
+
+# Official GSS download (about 600 MB), see docs/gss_extraction.md
+data/external/

@@ -25,7 +25,9 @@ import re
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+from scipy.stats import binomtest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -33,6 +35,7 @@ import decision_tree as dt  # noqa: E402
 import rule_tools as rt  # noqa: E402
 
 MIN_N = 30
+FDR_Q = 0.05  # holdout false discovery rate reported next to the verdicts
 # Not "n/a": pandas.read_csv would turn that label into a missing value.
 NOT_APPLICABLE = "not applicable"
 NEVER_DIVORCED = rt.Condition("ever_divorced", ("否",))
@@ -80,6 +83,36 @@ def compare(prefix, frame, covered, direction, weighted=False) -> dict:
     if weighted:
         row[f"{prefix}_n_eff"] = group.n_eff
     return row
+
+
+def one_sided_p(outcomes: pd.Series, base: float, direction: str) -> float:
+    """Exact binomial p-value for the covered rate being on the claimed side of ``base``."""
+    if not len(outcomes) or not 0 < base < 1:
+        return math.nan
+    alternative = "greater" if direction == "risk" else "less"
+    return float(binomtest(int(outcomes.sum()), len(outcomes), base, alternative=alternative).pvalue)
+
+
+def bh_qvalues(p_values: pd.Series) -> pd.Series:
+    """Benjamini-Hochberg adjusted p-values; missing p-values stay missing and are not counted."""
+    valid = p_values.dropna().sort_values()
+    ranked = valid.to_numpy() * len(valid) / np.arange(1, len(valid) + 1)
+    q = np.minimum.accumulate(ranked[::-1])[::-1].clip(max=1.0)
+    return pd.Series(q, index=valid.index, dtype=float).reindex(p_values.index)
+
+
+def fdr_summary(rules_table: pd.DataFrame) -> str:
+    """How many rules of each verdict keep holdout q below FDR_Q."""
+    kept = rules_table["holdout_q"] < FDR_Q
+    counts = [
+        f"{int((kept & (rules_table['verdict'] == v)).sum())} of {int((rules_table['verdict'] == v).sum())} {v}"
+        for v in VERDICT_ORDER if (rules_table["verdict"] == v).any()
+    ]
+    return (
+        "Holdout false discovery rate: a one-sided exact binomial test compares each rule's holdout "
+        "rate with its population's holdout rate, adjusted with Benjamini-Hochberg over all "
+        f"{len(rules_table)} rules (`holdout_q` in `rule_checks.csv`). q < {FDR_Q}: " + ", ".join(counts) + "."
+    )
 
 
 def era_check(population, covered, direction) -> dict:
@@ -150,6 +183,9 @@ def evaluate_rule(rule: rt.Rule, data: pd.DataFrame, tree_columns: set[str]) -> 
     # 1. Other people: holdout respondents, then each survey era.
     holdout = population["split"] == "holdout"
     row.update(compare("holdout", population[holdout], covered[holdout], rule.direction))
+    row["holdout_p"] = one_sided_p(
+        population.loc[holdout & covered, rt.TARGET], row["holdout_base_rate"], rule.direction
+    )
     row.update(era_check(population, covered, rule.direction))
     # 2. Only respondents who never divorced.
     never = rt.condition_mask(population, (NEVER_DIVORCED,))
@@ -282,6 +318,8 @@ def render_report(data_name, data, rules_table, leaf_table, tree, rule_paths, ca
         "Verdicts: " + ", ".join(f"{name} {int(verdict_counts.get(name, 0))}" for name in VERDICT_ORDER) + ".",
         "",
     ]
+    if len(rules_table):
+        lines += [fdr_summary(rules_table), ""]
     has_population = bool(len(rules_table)) and rules_table["population"].astype(bool).any()
     header = ["ID", "Claim", "Conditions"] + (["Population"] if has_population else []) + [
         "All data", "Holdout (95% CI)", "Eras", "Never divorced", "Weighted", "Tree", "Verdict"]
@@ -378,6 +416,9 @@ def run(data_name: str = "full", rule_paths=None, out_dir=None, figures: bool = 
     tree = dt.fit_tree(data)
     tree_columns = set(tree.importance.loc[tree.importance["importance"] > 0, "column"])
     rules_table = pd.DataFrame([evaluate_rule(rule, data, tree_columns) for rule in rules])
+    if len(rules_table):
+        rules_table.insert(rules_table.columns.get_loc("holdout_p") + 1, "holdout_q",
+                           bh_qvalues(rules_table["holdout_p"]))
     leaf_table = pd.DataFrame([evaluate_rule(rule, data, tree_columns) for rule in tree.leaf_rules])
     discovery = data["split"] == "discovery"
     leaf_table.insert(

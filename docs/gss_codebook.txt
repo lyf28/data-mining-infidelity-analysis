@@ -1,0 +1,164 @@
+
+== evstray:Have sex other than spouse while married ==
+  1 = yes
+  2 = no
+  3 = never married
+
+== sex:Respondents sex ==
+  1 = male
+  2 = female
+
+== year:GSS year for this respondent ==
+  數值欄位,範圍 1972 到 2024
+
+== id:Respondent ID number ==
+  數值欄位,範圍 1 到 4510
+
+== wtssps:Person post-stratification weight ==
+  數值欄位,範圍 0.0739724 到 14.2725
+
+== age:Age of respondent ==
+  數值欄位,範圍 18 到 89
+
+== cohort:Year of birth ==
+  數值欄位,範圍 1883 到 2006
+
+== race:Race of respondent ==
+  1 = white
+  2 = black
+  3 = other
+
+== educ:Highest year of school completed ==
+  0 = no formal schooling
+  1 = 1st grade
+  2 = 2nd grade
+  3 = 3rd grade
+  4 = 4th grade
+  5 = 5th grade
+  6 = 6th grade
+  7 = 7th grade
+  8 = 8th grade
+  9 = 9th grade
+  10 = 10th grade
+  11 = 11th grade
+  12 = 12th grade
+  13 = 1 year of college
+  14 = 2 years of college
+  15 = 3 years of college
+  16 = 4 years of college
+  17 = 5 years of college
+  18 = 6 years of college
+  19 = 7 years of college
+  20 = 8 or more years of college
+
+== degree:R's highest degree ==
+  0 = less than high school
+  1 = high school
+  2 = associate/junior college
+  3 = bachelor's
+  4 = graduate
+
+== agewed:Age when first married ==
+  數值欄位,範圍 12 到 90
+
+== divorce:Ever been divorced or separated ==
+  1 = yes
+  2 = no
+
+== relig:R's religious preference ==
+  1 = protestant
+  2 = catholic
+  3 = jewish
+  4 = none
+  5 = other
+  6 = buddhism
+  7 = hinduism
+  8 = other eastern religions
+  9 = muslim/islam
+  10 = orthodox-christian
+  11 = christian
+  12 = native american
+  13 = inter-nondenominational
+
+== marital:Marital status ==
+  1 = married
+  2 = widowed
+  3 = divorced
+  4 = separated
+  5 = never married
+
+== hapmar:Happiness of marriage ==
+  1 = very happy
+  2 = pretty happy
+  3 = not too happy
+
+== happy:General happiness ==
+  1 = very happy
+  2 = pretty happy
+  3 = not too happy
+
+== childs:Number of children ==
+  0 = 0.0
+  1 = 1.0
+  2 = 2.0
+  3 = 3.0
+  4 = 4.0
+  5 = 5.0
+  6 = 6.0
+  7 = 7.0
+  8 = 8 or more
+
+== attend:How often R attends religious services ==
+  0 = never
+  1 = less than once a year
+  2 = about once or twice a year
+  3 = several times a year
+  4 = about once a month
+  5 = 2-3 times a month
+  6 = nearly every week
+  7 = every week
+  8 = several times a week
+
+== realrinc:R's income in constant $ ==
+  數值欄位,範圍 181.5 到 480144
+
+== prestg10:R's occupational prestige score (2010) ==
+  數值欄位,範圍 16 到 80
+
+== wrkstat:Labor force status ==
+  1 = working full time
+  2 = working part time
+  3 = with a job, but not at work because of temporary illness, vacation, strike
+  4 = unemployed, laid off, looking for work
+  5 = retired
+  6 = in school
+  7 = keeping house
+  8 = other
+
+== xmarsex:Sex with person other than spouse ==
+  1 = always wrong
+  2 = almost always wrong
+  3 = wrong only sometimes
+  4 = not wrong at all
+
+== sprel:Spouse's religious preference ==
+  1 = protestant
+  2 = catholic
+  3 = jewish
+  4 = none
+  5 = other
+  6 = buddhism
+  7 = hinduism
+  8 = other eastern religions
+  9 = muslim/islam
+  10 = orthodox-christian
+  11 = christian
+  12 = native american
+  13 = inter-nondenominational
+
+== spdeg:Spouse's highest degree ==
+  0 = less than high school
+  1 = high school
+  2 = associate/junior college
+  3 = bachelor's
+  4 = graduate
